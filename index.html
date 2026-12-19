@@ -845,6 +845,10 @@ function onStateChange() {
   syncMe();
   syncRoleListeners();
   const status = gameState.status || 'waiting';
+  if (status !== 'night_result') {
+    $('nightOverlay').style.display = 'none';
+    nightShown = false;
+  }
   clearLocalOnReset(status);
   renderTopbar();
   renderTimerBar();
@@ -853,7 +857,6 @@ function onStateChange() {
   if (!me.alive) { $('memoSheet').classList.remove('open'); renderSpectator(status); lastStatus = status; return; }
 
   if (status === 'waiting') {
-    nightShown = false;
     pendingPoliceReq = null;
     lastCandidatesKey = '';
     resetDayVote();

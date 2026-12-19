@@ -18,6 +18,7 @@ body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#0d0
 .btn-p:hover{background:#c0392b}
 .btn-p:disabled{background:#555;cursor:not-allowed}
 .err{color:#e74c3c;font-size:13px;margin-top:10px;text-align:center;min-height:20px;line-height:1.5}
+.login-hint{margin-top:14px;font-size:12px;color:#777;text-align:center;line-height:1.5}
 .uid-box{display:none;margin-top:16px;padding:14px;background:#111;border:1px solid #f39c12;border-radius:12px;font-size:12px;line-height:1.6;color:#ddd}
 .uid-box code{display:block;margin:8px 0;padding:8px 10px;background:#090909;border-radius:8px;color:#f39c12;word-break:break-all;font-size:12px;user-select:all}
 .uid-actions{display:flex;gap:8px;margin-top:8px}
@@ -114,6 +115,7 @@ body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#0d0
     <input type="password" id="teacherPw" placeholder="비밀번호" autocomplete="current-password">
     <button class="btn-p" id="loginBtn">관리자로 입장</button>
     <div class="err" id="loginErr"></div>
+    <div class="login-hint">※ 학생 화면 테스트는 다른 기기나 시크릿 창에서 열어 주세요.<br>(같은 브라우저에서는 로그인 상태가 공유됩니다)</div>
     <div class="uid-box" id="adminUidBox">
       <div><strong>관리자 권한 등록이 필요해요.</strong></div>
       <div>Firebase 콘솔 Realtime Database에 <code>admins/{UID}: true</code>를 등록해 주세요.</div>
@@ -953,16 +955,23 @@ $('stuTableBody').addEventListener('click', e => {
 });
 
 async function checkWinCondition() {
-  const [pubSnap, secSnap, privHistSnap] = await Promise.all([
+  const [statusSnap, pubSnap, secSnap, privHistSnap] = await Promise.all([
+    get(ref(db, 'game/status')),
     get(ref(db, 'publicStudents')),
     get(ref(db, 'studentSecrets')),
     get(ref(db, 'privateHistory'))
   ]);
+  const curStatus = statusSnap.val() || gameState?.status || 'waiting';
+  if (curStatus === 'waiting' || curStatus === 'role_assigned' || curStatus === 'win') return false;
+
   const pubs = pubSnap.val() || {};
   const secs = secSnap.val() || {};
   const privHist = privHistSnap.val() || {};
   const keys = Object.keys(pubs);
   const alive = keys.filter(k => isAlive(pubs[k]));
+  const assignedCount = alive.filter(k => !!secs[k]?.role).length;
+  if (assignedCount === 0) return false;
+
   const mafias = alive.filter(k => secs[k]?.role === '마피아');
   const citizens = alive.filter(k => secs[k]?.role !== '마피아');
 
@@ -1035,8 +1044,8 @@ async function assignRoles() {
     'mafiaChannel': null,
     'doctorChannel': null,
     'nightSecrets': null,
-    'dayVotes': null,
-    'privateRoles': null
+    'dayVotes': null
+    // privateRoles는 아래에서 학생별로 덮어쓴다 ('privateRoles': null을 같이 넣으면 Firebase가 상위·하위 경로 충돌로 거부함)
   };
 
   Object.entries(roleMap).forEach(([num, role]) => {
@@ -1046,6 +1055,14 @@ async function assignRoles() {
     updates[`privateRoles/${num}`] = role === '마피아'
       ? { role: '마피아', mafiaTeam }
       : { role };
+  });
+
+  // 이번 판에 배정되지 않은(결석·탈락) 학생의 이전 역할 정리 (형제 경로라 상위·하위 충돌 없음)
+  Object.keys(students).forEach(num => {
+    const key = String(num);
+    if (roleMap[key] !== undefined) return;
+    updates[`studentSecrets/${key}/role`] = '';
+    updates[`privateRoles/${key}`] = null;
   });
 
   await update(ref(db), updates);

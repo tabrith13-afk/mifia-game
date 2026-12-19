@@ -9,41 +9,37 @@
 
 - **날짜:** 2026-12-19
 - **작업한 도구:** 안티그래비티
-- **다음 차례:** 사용자 (Firebase 콘솔 1회 설정 및 실전 테스트) / 이후 P3 상의
-- **git commit:** `6db44b4`
+- **다음 차례:** 클로드 또는 사용자 (배포 반영 확인 후 P3 진행 여부 상의)
+- **git commit:** 푸시 직전 (다음 커밋에서 해시 기록)
 
 ### 방금 완료한 작업
-- **2차 단계(P2 기능 4종) 구현 완료 (S-01 보안 구조 유지):**
-  - **F-10 투표 바꾸기·기권:** 투표 완료 후 `🔄 투표 바꾸기`로 수정 가능, `🙋 기권하기`(`target: 'abstain'`), 교사/관전 화면에 기권 수 별도 표시 및 진행률 포함
-  - **F-11 동점 재투표:** `teacher.html` 10초 자동 랜덤 카운트다운 제거 → `🎲 랜덤 탈락` / `🔁 동점자 재투표` 버튼 제공, 학생 화면 `candidates` 필터링 및 재투표 표시, 재투표에서도 동점이면 랜덤 탈락
-  - **F-12 게임 기록 DB 저장·회고:** `database.rules.json`에 관리자 전용 `privateHistory` 추가, 게임 중에는 `game/history`에 요약만 공개(늦게 접속한 학생도 관전 기록 조회), 승리 확정 시 `votes`를 `game/history/{key}/votes`로 일괄 공개해 승리 화면에서 펼쳐 보기
-  - **F-14 추리 메모:** 살아있는 학생이 낮 투표 화면에서 친구 버튼 꾹 누르기(450ms)로 `🤔 의심` / `👍 믿음` / `지우기` 표시(`localStorage` `mafiaMemo`, 초기화·로그아웃 시 비움, 투표 완료 후에도 수정 가능)
-- **이전 완료 (1차 단계):** S-01 Firebase 보안 구조 + P1(F-06·F-07·F-08·F-09·F-13)
-- **검증 결과:** `verify_p2.mjs` 자동 검증 11/11 통과 (규칙 13개 노드·`privateHistory` 관리자 전용, JS 구문, 정적 보안·기능 체크, `computeDayTally`·`getSortedHistory`·P1 회귀 테스트). *미확인:* 실제 브라우저 E2E 테스트는 Chrome 원격 디버깅 비활성화로 미실행
+- 클로드 실전 Firebase 테스트 피드백 4건 모두 반영 및 배포 준비 완료:
+  1. **[긴급] 역할 배정 충돌 수정 유지 + 결석생 정리 보강:** `teacher.html` `assignRoles()`에서 `'privateRoles': null` 제거 상태 유지, 미배정(결석·탈락) 학생은 개별 형제 경로(`privateRoles/${num}: null`, `studentSecrets/${num}/role: ''`)로 정리해 이전 역할 잔류 방지
+  2. **대기 중 탈락 시 시민 승리 오판 수정:** `teacher.html` `checkWinCondition()`에서 `game/status`가 `waiting`/`role_assigned`/`win`이거나 역할이 배정된 생존자가 0명이면 판정하지 않고 `return false`
+  3. **밤 결과 팝업 자동 닫힘:** `index.html` `onStateChange()` 상단(`win`·`!me.alive` 분기 전)에서 `status !== 'night_result'`이면 `nightOverlay` 자동 숨김 및 `nightShown = false`
+  4. **교사 로그인 안내 추가:** `teacher.html` 로그인 화면에 같은 브라우저 로그인 공유 주의(다른 기기/시크릿 창 테스트 권장) 안내 문구 추가
+- `design.md`의 `S-01` 상태를 `완료`로 갱신 (실제 Firebase 규칙 게시·보안 테스트 통과 반영)
+- **검증 결과:** `verify_fixes.mjs` 6/6 통과, `verify_p2.mjs` 11/11 회귀 테스트 통과
 
 ### 변경된 파일
 | 파일 | 변경 내용 |
 |---|---|
-| mafia-game/database.rules.json | 관리자 전용 `privateHistory` 노드 보안 규칙 추가 |
-| mafia-game/teacher.html | F-10 기권 집계, F-11 동점 재투표(자동 랜덤 제거), F-12 `game/history`·`privateHistory` 기록 및 승리 시 투표 상세 공개 |
-| mafia-game/index.html | F-10 투표 바꾸기·기권, F-11 동점자 재투표 화면, F-12 DB 기반 관전 기록·승리 화면 회고, F-14 롱프레스 추리 메모 |
-| mafia-game/design.md | F-10·F-11·F-12·F-14 상태 `완료` 및 DB 구조(`privateHistory`, `game/history`, `candidates`, `abstainCount`, `mafiaMemo`) 반영 |
+| mafia-game/teacher.html | `assignRoles()` 결석생 정리 보강(클로드의 `'privateRoles': null` 제거 유지), `checkWinCondition()` 대기중 오판 방지, 로그인 시크릿 창 안내 추가 |
+| mafia-game/index.html | `onStateChange()`에서 `status !== 'night_result'`일 때 `nightOverlay` 자동 닫힘 |
+| mafia-game/design.md | `S-01` 상태 `완료`로 갱신 |
 | mafia-game/handoff.md | 현재 상태·변경 파일·작업 기록 갱신 |
 
 ### 다음 할 일
-1. **Firebase 콘솔 1회 설정 (사용자):**
-   - Authentication → Sign-in method에서 **익명(Anonymous)**과 **이메일/비밀번호(Email/Password)** 활성화
-   - Authentication → Users에서 교사용 이메일 계정 1개 추가(UID 확인)
-   - Realtime Database → 데이터에 `admins/{교사UID}: true` 등록
-   - Realtime Database → 규칙(Rules)에 `database.rules.json` 최신 내용 붙여 넣어 게시
-2. 교사 계정으로 `teacher.html` 로그인(기존 `students` 명단 자동 마이그레이션) 후 학생 2~3대와 한 판 전체 테스트 (P1·P2 기능 확인)
-3. F-15~F-17(P3) 진행 여부는 사용자와 먼저 상의
+1. GitHub Pages(`tabrith13-afk/mifia-game`) 반영 확인 후, 배포 주소에서 아래 3가지만 간단 재확인:
+   - 역할 배정 시 `"배정 완료"` 토스트 및 콘솔 오류 없음
+   - 대기 중 결석생 여러 명 탈락 처리해도 `대기중` 상태 유지
+   - 밤 결과 팝업 안 닫고 다음 단계(낮 투표/승리)로 넘어가면 자동 닫힘
+2. F-15~F-17(P3) 진행 여부는 사용자와 먼저 상의
 
 ### 주의할 점 / 알려진 버그
-- `database.rules.json`에는 `privateHistory` 규칙이 추가되었으므로 콘솔 게시 시 최신 파일을 그대로 붙여 넣어야 합니다.
-- `game/history/{key}/votes`는 게임 종료(`win`) 전까지 `privateHistory`에만 저장되므로 게임 중에는 학생이 절대 열람할 수 없습니다.
-- GitHub 저장소 이름은 `mifia-game`(오타)이고 로컬 폴더 이름만 `mafia-game`입니다.
-- 실제 Chrome 브라우저 E2E 테스트는 `chrome://inspect/#remote-debugging` 미활성화로 미실행 상태입니다.
+- 현재 알려진 미수정 버그 없음
+- `admins/{교사UID}: true` 등록 및 최신 `database.rules.json` 게시 완료
+- GitHub 저장소 이름은 `mifia-game`(오타)이고 로컬 폴더 이름만 `mafia-game`이다
 
 ### 다음 도구에게 묻고 싶은 것 (선택)
 -
@@ -53,6 +49,8 @@
 ## 작업 기록
 최신이 위로 오게 한 줄씩 쌓는다.
 
+- 2026-12-19 · 안티그래비티 · 클로드 실전 테스트 피드백 4건(assignRoles 충돌/결석생 정리, checkWinCondition 대기중 오판, nightOverlay 자동 닫힘, 시크릿 창 안내) 수정 및 S-01 완료 반영
+- 2026-12-19 · 클로드 · 실제 Firebase로 한 판 전체 테스트, 역할 배정 버그(teacher.html) 수정, 버그 3건 기록
 - 2026-12-19 · 안티그래비티 · P2(F-10·F-11·F-12·F-14) 구현 및 privateHistory 보안 규칙 추가, verify_p2 11/11 통과 (`6db44b4`)
 - 2026-12-19 · 안티그래비티 · S-01 Firebase 보안 구조(database.rules.json·Auth·공개/비공개 분리) + P1(F-06·F-07·F-08·F-09·F-13) 구현 및 자동 검증(13/13) 완료
 - 2026-12-19 · 클로드 · 문서를 바이브코딩 루트에서 mafia-game 폴더 안으로 옮김 (루트는 빈 양식으로 복원)
