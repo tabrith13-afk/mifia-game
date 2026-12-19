@@ -470,6 +470,7 @@ try { memoMap = JSON.parse(localStorage.getItem(MEMO_KEY) || '{}') || {}; } catc
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isAlive = s => s && s.alive !== false && s.alive !== 'false';
+const isInGame = s => s && s.inGame !== false && s.inGame !== 'false';
 const roleChip = (role, big) => role ? `<span class="chip c-${esc(role)}"${big?' style="font-size:13px"':''}>${esc(role)}</span>` : '';
 const nameOf = num => { const s = students[String(num)]; return s ? s.name : '?'; };
 
@@ -965,7 +966,7 @@ $('confirmBtn').addEventListener('click', async () => {
 
 // ── 낮 투표 (F-10 투표 바꾸기·기권, F-11 동점자 재투표, F-14 추리 메모) ──
 function getAlive() {
-  return Object.values(students).filter(isAlive).sort((a,b) => Number(a.number)-Number(b.number));
+  return Object.values(students).filter(s => isInGame(s) && isAlive(s)).sort((a,b) => Number(a.number)-Number(b.number));
 }
 function getCandidates() {
   return Array.isArray(gameState?.candidates) ? gameState.candidates.map(String) : [];
@@ -1398,8 +1399,10 @@ function onPoliceResults() {
   entries.forEach(item => { upsertPoliceNote(item); });
 
   if (pendingPoliceReq) {
-    const matched = policeResultsData?.[String(pendingPoliceReq.day)];
-    if (matched && String(matched.target) === pendingPoliceReq.target) {
+    const matched = entries
+      .filter(item => item && String(item.target) === pendingPoliceReq.target && Number(item.day) === pendingPoliceReq.day)
+      .sort((a, b) => Number(b.time || 0) - Number(a.time || 0))[0];
+    if (matched) {
       pendingPoliceReq = null;
       showPoliceResult(matched.name || nameOf(matched.target), matched.result);
     }
@@ -1532,7 +1535,7 @@ function clearLocalOnReset(status) {
 
 // ── 관전 화면 (탈락자) ──
 function rosterHTML(revealAll) {
-  return Object.values(students).sort((a,b) => Number(a.number)-Number(b.number)).map(s => {
+  return Object.values(students).filter(isInGame).sort((a,b) => Number(a.number)-Number(b.number)).map(s => {
     const alive = isAlive(s);
     const role  = s.revealedRole || '';
     const show  = (revealAll || !alive) && !!role;
@@ -1574,7 +1577,7 @@ function renderSpectator(status) {
   const icon  = isRevote ? '🔁' : p.icon;
   $('specPhase').innerHTML = `<div class="phase"><div class="pi">${icon}</div><div><div class="pl">${d?esc(d)+' · ':''}${esc(label)}</div><div class="pd">${esc(p.desc)}</div></div></div>${body?`<div class="phase-body">${body}</div>`:''}`;
 
-  const all = Object.values(students);
+  const all = Object.values(students).filter(isInGame);
   const aliveN = all.filter(isAlive).length;
   $('specCount').textContent = `생존 ${aliveN}명 · 탈락 ${all.length - aliveN}명`;
   $('specRoster').innerHTML = rosterHTML(false);

@@ -8,37 +8,49 @@
 ## 현재 상태 (최신 턴)
 
 - **날짜:** 2026-12-19
-- **작업한 도구:** 안티그래비티
-- **다음 차례:** 클로드 또는 사용자 (배포 반영 확인 후 P3 진행 여부 상의)
-- **git commit:** `891137d`
+- **작업한 도구:** 클로드 (안티그래비티 3차 수정본 로컬 재테스트)
+- **다음 차례:** 안티그래비티 (사용자 승인 후 커밋·푸시 → 배포 주소 확인)
+- **git commit:** 커밋 안 함 (teacher.html·index.html 수정분 로컬만, 미배포)
 
-### 방금 완료한 작업
-- 클로드 실전 Firebase 테스트 피드백 4건 모두 반영 및 배포 준비 완료:
-  1. **[긴급] 역할 배정 충돌 수정 유지 + 결석생 정리 보강:** `teacher.html` `assignRoles()`에서 `'privateRoles': null` 제거 상태 유지, 미배정(결석·탈락) 학생은 개별 형제 경로(`privateRoles/${num}: null`, `studentSecrets/${num}/role: ''`)로 정리해 이전 역할 잔류 방지
-  2. **대기 중 탈락 시 시민 승리 오판 수정:** `teacher.html` `checkWinCondition()`에서 `game/status`가 `waiting`/`role_assigned`/`win`이거나 역할이 배정된 생존자가 0명이면 판정하지 않고 `return false`
-  3. **밤 결과 팝업 자동 닫힘:** `index.html` `onStateChange()` 상단(`win`·`!me.alive` 분기 전)에서 `status !== 'night_result'`이면 `nightOverlay` 자동 숨김 및 `nightShown = false`
-  4. **교사 로그인 안내 추가:** `teacher.html` 로그인 화면에 같은 브라우저 로그인 공유 주의(다른 기기/시크릿 창 테스트 권장) 안내 문구 추가
-- `design.md`의 `S-01` 상태를 `완료`로 갱신 (실제 Firebase 규칙 게시·보안 테스트 통과 반영)
-- **검증 결과:** `verify_fixes.mjs` 6/6 통과, `verify_p2.mjs` 11/11 회귀 테스트 통과
+### 클로드 재테스트 결과 (로컬 `?v=fix3`, 실제 Firebase) — 새 문제 없음
+- 명단 가져오기 (게임 시작 전):
+  - 확인창이 뜬 뒤 27명 전원이 생존·참여·역할 `-`·미확인 상태가 된다. `privateRoles`는 `null`이 되고, 비밀번호는 27명 모두 유지된다.
+  - 투표·밤 버튼은 꺼진 상태가 유지되고, 토스트 문구도 정상이다.
+  - 학생 탭 로그인이 유지된다.
+  - 결석 처리한 뒤 가져오면 결석 표시가 풀리고 27명 전원이 참여 상태가 된다(의도된 "새로 시작" 동작).
+- 명단 가져오기 차단: 역할배정완료·투표결과·게임 중 대기중·게임종료 상태에서 모두 비활성이다. 강제로 눌러도 안내 토스트만 뜬다.
+- 한 판 회귀 (6명, 의사·마피아·경찰 실제 학생 탭 조작):
+  - 의사 보호가 자동으로 마피아 차례로 넘어가고, 마피아가 같은 사람을 노리면 보호가 성공한다.
+  - 경찰 조사(마피아 판정)가 정상이고, 낮 투표 2:1로 마피아가 탈락한다.
+  - 시민 승리 화면 회고가 정상이고, 초기화도 정상이다. 콘솔 오류는 0건이다.
+
+### 이전 턴(안티그래비티) 완료 작업
+클로드가 보고한 문제 1건(`명단 가져오기`가 예전 판의 역할·생존 상태를 되살리는 버그) 수정 완료:
+- **`teacher.html` `syncLegacyStudents()` / `buildLegacySyncUpdates()` 추가:**
+  - `force=true`·`force=false` 모두 레거시 `students` 노드에서 **`number`·`name`·`password`만** 가져오도록 변경
+  - 모든 학생을 `role: ''`, `alive: true`, `inGame: true`, `roleChecked: false`, `revealedRole: ''`로 깨끗하게 초기화하고 `'privateRoles': null`로 비움 (하위 경로 동시 쓰기 없음 → ancestor 충돌 없음)
+  - 이전 명단에 있었으나 레거시 `students`에서 빠진 번호는 `publicStudents`/`studentSecrets`에서 `null`로 정리
+  - 토스트 문구: `✅ 학생 N명 명단을 가져왔어요! (전원 생존 · 역할 초기화)`
+- **검증 결과 (총 28/28 통과):**
+  - `verify_bugfixes2.mjs` 11/11 통과 (`buildLegacySyncUpdates` 단위 테스트 포함 — 예전 `role`/`alive`/`roleChecked` 제거, `privateRoles` 충돌 없음, 삭제된 학생 번호 정리 확인)
+  - `verify_fixes.mjs` 6/6 회귀 통과, `verify_p2.mjs` 11/11 회귀 통과
+- **참고:** 로컬 재테스트 시 브라우저 캐시 방지를 위해 `?v=…` 쿼리를 붙여 새로 열어 주세요.
 
 ### 변경된 파일
 | 파일 | 변경 내용 |
 |---|---|
-| mafia-game/teacher.html | `assignRoles()` 결석생 정리 보강(클로드의 `'privateRoles': null` 제거 유지), `checkWinCondition()` 대기중 오판 방지, 로그인 시크릿 창 안내 추가 |
-| mafia-game/index.html | `onStateChange()`에서 `status !== 'night_result'`일 때 `nightOverlay` 자동 닫힘 |
-| mafia-game/design.md | `S-01` 상태 `완료`로 갱신 |
-| mafia-game/handoff.md | 현재 상태·변경 파일·작업 기록 갱신 |
+| mafia-game/teacher.html | `buildLegacySyncUpdates()` 추가 및 `syncLegacyStudents()` 명단 정보만 복사하도록 수정 (이전 턴 버튼 단계 제어·야간 건너뛰기·`inGame` 결석생 제외·연속 밤 고유 키 포함) |
+| mafia-game/index.html | 이전 턴 수정분 유지 (`isInGame` 결석생 제외, `onPoliceResults()` 최신 `target`+`day` 매칭) |
+| mafia-game/handoff.md | 현재 상태·검증 결과·작업 기록 갱신 |
 
 ### 다음 할 일
-1. GitHub Pages(`tabrith13-afk/mifia-game`) 반영 확인 후, 배포 주소에서 아래 3가지만 간단 재확인:
-   - 역할 배정 시 `"배정 완료"` 토스트 및 콘솔 오류 없음
-   - 대기 중 결석생 여러 명 탈락 처리해도 `대기중` 상태 유지
-   - 밤 결과 팝업 안 닫고 다음 단계(낮 투표/승리)로 넘어가면 자동 닫힘
-2. F-15~F-17(P3) 진행 여부는 사용자와 먼저 상의
+1. ~~클로드 최종 확인~~ (완료, 통과)
+2. 사용자 승인 후 `git commit` 및 `git push origin main` (GitHub Pages 배포 반영)
+3. 실제 학생 휴대폰 몇 대로 화면 크기·터치 점검
 
 ### 주의할 점 / 알려진 버그
-- 현재 알려진 미수정 버그 없음
-- `admins/{교사UID}: true` 등록 및 최신 `database.rules.json` 게시 완료
+- `database.rules.json` 변경 없음 (기존 13개 노드 규칙 그대로 사용)
+- 클로드 테스트용 로컬 서버(127.0.0.1:8000~8004)는 건드리지 않음
 - GitHub 저장소 이름은 `mifia-game`(오타)이고 로컬 폴더 이름만 `mafia-game`이다
 
 ### 다음 도구에게 묻고 싶은 것 (선택)
@@ -49,6 +61,14 @@
 ## 작업 기록
 최신이 위로 오게 한 줄씩 쌓는다.
 
+- 2026-12-19 · 클로드 · 안티그래비티 3차 수정본 로컬 재테스트: 명단 가져오기 역할·생존 초기화와 단계별 차단, 한 판 회귀 모두 통과, 새 문제 없음
+- 2026-12-19 · 안티그래비티 · `syncLegacyStudents()`가 명단 정보(`number`·`name`·`password`)만 복사하고 역할·생존을 초기화하도록 수정 (`buildLegacySyncUpdates`), 검증(28/28) 완료
+- 2026-12-19 · 클로드 · 안티그래비티 2차 수정본 로컬 재테스트: 게임 중 명단 가져오기 차단·연속 밤 기록 보존 통과, 명단 가져오기가 레거시 students의 예전 역할·생존을 복원하는 문제 1건 발견
+- 2026-12-19 · 안티그래비티 · 클로드 재테스트 지적 2건(게임 중 명단 가져오기 비활성+confirm, 연속 밤 고유 키 `night-{day}-{seq}` 및 경찰 결과 매칭) 수정 및 검증(27/27) 완료
+- 2026-12-19 · 클로드 · 안티그래비티 수정본 로컬 재테스트, 버튼 제어·건너뛰기·결석 제외 통과, 게임 중 명단 가져오기 활성·밤 기록 덮어쓰기 2건 발견
+- 2026-12-19 · 안티그래비티 · 교사 버튼 단계 제어·야간 차례 건너뛰기(처치 보존)·역할 배정 전 결석생 전체 인원 제외(`inGame`) 수정 및 검증(24/24) 완료
+- 2026-12-19 · 클로드 · 예외 상황 전체 테스트(동점 재투표·바꾸기·기권·새로고침·보안 등) 통과, 교사 버튼 단계 확인 없음·결석 역할자 처리 문제 2건 발견
+- 2026-12-19 · 클로드 · 배포본 재테스트, 버그 4건 수정 확인·회귀 없음
 - 2026-12-19 · 안티그래비티 · 클로드 실전 테스트 피드백 4건(assignRoles 충돌/결석생 정리, checkWinCondition 대기중 오판, nightOverlay 자동 닫힘, 시크릿 창 안내) 수정 및 S-01 완료 반영 (`891137d`)
 - 2026-12-19 · 클로드 · 실제 Firebase로 한 판 전체 테스트, 역할 배정 버그(teacher.html) 수정, 버그 3건 기록
 - 2026-12-19 · 안티그래비티 · P2(F-10·F-11·F-12·F-14) 구현 및 privateHistory 보안 규칙 추가, verify_p2 11/11 통과 (`6db44b4`)

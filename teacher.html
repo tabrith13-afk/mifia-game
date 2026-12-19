@@ -48,6 +48,7 @@ body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#0d0
 .ba.gray{border-color:#555;color:#888}.ba.gray:hover{background:#333;color:#fff}
 .ba.yellow{border-color:#f39c12;color:#f39c12}.ba.yellow:hover{background:#f39c12;color:#111}
 .ba.orange{border-color:#e67e22;color:#e67e22}.ba.orange:hover{background:#e67e22;color:#fff}
+.ba:disabled,.ba:disabled:hover{border-color:#2a2a2a;color:#4a4a4a;background:#141414;opacity:.55;cursor:not-allowed;transform:none}
 .timer-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;padding-top:14px;border-top:1px solid #262626}
 .timer-label{font-size:12px;font-weight:800;color:#888;margin-right:4px}
 .bt{padding:8px 14px;border:1px solid #3c4250;border-radius:10px;background:#14161b;color:#e0e0e0;font-size:13px;font-weight:700;cursor:pointer}
@@ -64,7 +65,7 @@ body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#0d0
 .br.doctor{background:rgba(46,204,113,.2);color:#2ecc71}.br.police{background:rgba(243,156,18,.2);color:#f39c12}
 .br.none{background:#222;color:#555}
 .ba2{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:700}
-.ba2.alive{background:rgba(46,204,113,.15);color:#2ecc71}.ba2.dead{background:rgba(231,76,60,.1);color:#555;text-decoration:line-through}
+.ba2.alive{background:rgba(46,204,113,.15);color:#2ecc71}.ba2.dead{background:rgba(231,76,60,.1);color:#555;text-decoration:line-through}.ba2.absent{background:rgba(148,163,184,.12);color:#94a3b8}
 .vct{font-size:28px;font-weight:900;color:#e74c3c}
 .vcl{font-size:13px;color:#666;margin-bottom:12px}
 .vpb{height:8px;background:#2a2a2a;border-radius:4px;overflow:hidden;margin-bottom:12px}
@@ -198,10 +199,16 @@ body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#0d0
   <div class="sec" id="nightSection" style="display:none">
     <div class="sec-title">🌙 야간 진행 상황</div>
     <div class="ns-box" id="nightStatusBox"></div>
+    <div id="nightSkipWrap" style="display:none;margin-top:12px">
+      <button type="button" class="ba yellow" id="btnSkipNightTurn" style="width:100%">⏭️ 이 차례 건너뛰기</button>
+    </div>
   </div>
 
   <div class="sec">
-    <div class="sec-title">👥 학생 현황</div>
+    <div class="sec-title">
+      <span>👥 학생 현황</span>
+      <span id="stuSummary" style="font-size:12px;color:#aaa;font-weight:700;text-transform:none;letter-spacing:0"></span>
+    </div>
     <div style="overflow-x:auto">
       <table class="stu-table">
         <thead><tr><th>번호</th><th>이름</th><th>역할</th><th>생존</th><th>역할확인</th><th>관리</th></tr></thead>
@@ -237,6 +244,8 @@ const EMAIL_KEY = 'mafiaTeacherEmail';
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const isAlive = s => s && s.alive !== false && s.alive !== 'false';
+const isInGame = s => s && s.inGame !== false && s.inGame !== 'false';
+const isActivePlayer = s => isInGame(s) && isAlive(s);
 
 let gameState       = null;
 let publicStudents  = {};
@@ -272,11 +281,42 @@ function getMergedStudents() {
       name: pub.name ?? sec.name ?? '',
       role: sec.role ?? '',
       alive: pub.alive !== undefined ? isAlive(pub) : true,
+      inGame: pub.inGame !== undefined ? isInGame(pub) : true,
       roleChecked: pub.roleChecked === true,
       revealedRole: pub.revealedRole ?? ''
     };
   });
   return merged;
+}
+
+// ── 단계별 진행 버튼 제어 헬퍼 ──
+function getButtonDisabledState(status, hasRoles, unresolvedTie) {
+  const st = status || 'waiting';
+  return {
+    btnImport: !(st === 'waiting' && !hasRoles),
+    btnAssign: !(st === 'waiting' || st === 'role_assigned'),
+    btnStartVote: !((st === 'role_assigned' || st === 'waiting') && hasRoles),
+    btnEndVote: st !== 'voting',
+    btnNight: !((st === 'result' && !unresolvedTie) || (st === 'waiting' && hasRoles)),
+    btnMafiaVote: st !== 'night_mafia',
+    btnFinishNight: st !== 'night_result'
+  };
+}
+
+function getControlContext() {
+  const status = gameState?.status || 'waiting';
+  const hasRoles = Object.values(getMergedStudents()).some(s => isActivePlayer(s) && !!s.role);
+  const unresolvedTie = status === 'result' && getVoteData().isTie && !gameState?.tieElimNum;
+  return { status, hasRoles, unresolvedTie };
+}
+
+function updateControlButtons() {
+  const { status, hasRoles, unresolvedTie } = getControlContext();
+  const state = getButtonDisabledState(status, hasRoles, unresolvedTie);
+  Object.entries(state).forEach(([id, disabled]) => {
+    const el = $(id);
+    if (el) el.disabled = disabled;
+  });
 }
 
 function clearListeners() {
@@ -374,7 +414,42 @@ $('btnCopyUid').addEventListener('click', async () => {
   catch { showToast('직접 선택해 복사해 주세요.', true); }
 });
 
-// ── 레거시 students -> publicStudents / studentSecrets 마이그레이션 ──
+// ── 레거시 students -> publicStudents / studentSecrets 마이그레이션 (명단 정보만 복사) ──
+function buildLegacySyncUpdates(legacyObj, existingKeys = []) {
+  const updates = { 'privateRoles': null };
+  const importedKeys = new Set();
+
+  Object.entries(legacyObj || {}).forEach(([num, s]) => {
+    if (!s) return;
+    const key = String(s.number ?? num);
+    importedKeys.add(key);
+    updates[`studentSecrets/${key}`] = {
+      number: key,
+      name: s.name || '',
+      password: String(s.password ?? '').trim(),
+      role: ''
+    };
+    updates[`publicStudents/${key}`] = {
+      number: key,
+      name: s.name || '',
+      alive: true,
+      inGame: true,
+      roleChecked: false,
+      revealedRole: ''
+    };
+  });
+
+  // 이전 명단에 있었으나 레거시 students에서 빠진 번호 정리
+  existingKeys.forEach(oldKey => {
+    const k = String(oldKey);
+    if (importedKeys.has(k)) return;
+    updates[`publicStudents/${k}`] = null;
+    updates[`studentSecrets/${k}`] = null;
+  });
+
+  return updates;
+}
+
 async function syncLegacyStudents(force = false) {
   try {
     const [pubSnap, secSnap, legSnap] = await Promise.all([
@@ -382,8 +457,10 @@ async function syncLegacyStudents(force = false) {
       get(ref(db, 'studentSecrets')),
       get(ref(db, 'students'))
     ]);
-    const hasPub = pubSnap.exists() && Object.keys(pubSnap.val() || {}).length > 0;
-    const hasSec = secSnap.exists() && Object.keys(secSnap.val() || {}).length > 0;
+    const pubVal = pubSnap.val() || {};
+    const secVal = secSnap.val() || {};
+    const hasPub = pubSnap.exists() && Object.keys(pubVal).length > 0;
+    const hasSec = secSnap.exists() && Object.keys(secVal).length > 0;
     const legacy = legSnap.val() || {};
     const legacyKeys = Object.keys(legacy);
 
@@ -393,42 +470,10 @@ async function syncLegacyStudents(force = false) {
       return;
     }
 
-    const updates = {};
-    const mafiaTeam = {};
-    legacyKeys.forEach(num => {
-      const s = legacy[num];
-      if (!s) return;
-      const key = String(s.number ?? num);
-      if (s.role === '마피아') mafiaTeam[key] = s.name || '';
-    });
-
-    legacyKeys.forEach(num => {
-      const s = legacy[num];
-      if (!s) return;
-      const key   = String(s.number ?? num);
-      const alive = isAlive(s);
-      const role  = s.role || '';
-      updates[`studentSecrets/${key}`] = {
-        number: key,
-        name: s.name || '',
-        password: String(s.password ?? '').trim(),
-        role
-      };
-      updates[`publicStudents/${key}`] = {
-        number: key,
-        name: s.name || '',
-        alive,
-        roleChecked: s.roleChecked === true,
-        revealedRole: alive ? '' : role
-      };
-      if (role) {
-        updates[`privateRoles/${key}`] = role === '마피아'
-          ? { role: '마피아', mafiaTeam }
-          : { role };
-      }
-    });
+    const existingKeys = [...new Set([...Object.keys(pubVal), ...Object.keys(secVal)])];
+    const updates = buildLegacySyncUpdates(legacy, existingKeys);
     await update(ref(db), updates);
-    showToast(`✅ 학생 ${legacyKeys.length}명 명단을 보안 구조로 동기화했어요!`);
+    showToast(`✅ 학생 ${legacyKeys.length}명 명단을 가져왔어요! (전원 생존 · 역할 초기화)`);
   } catch (e) {
     if (force) showToast('동기화 실패: ' + (e?.message || e), true);
   }
@@ -501,7 +546,7 @@ function computeDayTally(votesObj, students, candidates = null) {
     : null;
   Object.entries(votesObj || {}).forEach(([voterNum, v]) => {
     const voter = students[String(voterNum)];
-    if (!voter || !isAlive(voter)) return;
+    if (!voter || !isActivePlayer(voter)) return;
     if (!v || !v.target) return;
     const t = String(v.target);
     if (t === 'abstain') {
@@ -510,7 +555,7 @@ function computeDayTally(votesObj, students, candidates = null) {
       return;
     }
     if (candSet && !candSet.has(t)) return;
-    if (students[t]) {
+    if (students[t] && isInGame(students[t])) {
       votedCount++;
       counts[t] = (counts[t] || 0) + 1;
     }
@@ -532,7 +577,7 @@ function buildVoteDetailList(latestVotes, students) {
   const list = [];
   Object.entries(latestVotes || {}).forEach(([voterNum, v]) => {
     const voter = students[String(voterNum)];
-    if (!voter || !isAlive(voter)) return;
+    if (!voter || !isActivePlayer(voter)) return;
     if (!v || !v.target) return;
     const t = String(v.target);
     list.push({
@@ -560,6 +605,87 @@ function pushLiveTallyIfNeeded() {
   if (json === lastLiveTallyJson) return;
   lastLiveTallyJson = json;
   update(ref(db, 'game'), { liveTally }).catch(() => {});
+}
+
+function makeNightHistoryMeta(histObj, day) {
+  const seq = nextHistorySeq(histObj);
+  const sameDayCount = Object.values(histObj || {}).filter(e => e && e.type === 'night' && Number(e.day) === Number(day)).length;
+  const title = sameDayCount > 0 ? `${day}일차 밤 (${sameDayCount + 1})` : `${day}일차 밤`;
+  return { seq, histKey: `night-${day}-${seq}`, title };
+}
+
+// ── 공통 야간 결과 마무리 (경찰 없음 / 경찰 건너뛰기 공용) ──
+async function completeNightToResult({ extraUpdates = {}, mafiaTargetOverride = null } = {}) {
+  const [nsSnap, pubSnap, secSnap, histSnap] = await Promise.all([
+    get(ref(db, 'nightSecrets')),
+    get(ref(db, 'publicStudents')),
+    get(ref(db, 'studentSecrets')),
+    get(ref(db, 'game/history'))
+  ]);
+  const ns   = nsSnap.val() || nightSecrets || {};
+  const pubs = pubSnap.val() || publicStudents || {};
+  const secs = secSnap.val() || studentSecrets || {};
+  const hist = histSnap.val() || {};
+
+  const doctorTarget = String(ns.doctorTarget || '');
+  const mafiaTarget  = mafiaTargetOverride !== null ? String(mafiaTargetOverride || '') : String(ns.mafiaTarget || '');
+  const saved = !!(mafiaTarget && mafiaTarget === doctorTarget);
+  const doctorName = doctorTarget ? (pubs[doctorTarget]?.name || secs[doctorTarget]?.name || '?') : '';
+  const mafiaName  = mafiaTarget  ? (pubs[mafiaTarget]?.name  || secs[mafiaTarget]?.name  || '?') : '';
+  const nightSummary = {
+    doctorTargetName: doctorName,
+    mafiaTargetNum: mafiaTarget,
+    mafiaTargetName: mafiaName,
+    saved,
+    eliminatedRole: (mafiaTarget && !saved) ? (secs[mafiaTarget]?.role || '') : ''
+  };
+
+  const day = Math.max(1, Number(gameState?.round || 2) - 1);
+  const { seq, histKey, title } = makeNightHistoryMeta(hist, day);
+  const updates = {
+    ...extraUpdates,
+    'game/nightSummary': nightSummary,
+    [`game/history/${histKey}`]: {
+      seq,
+      key: histKey,
+      type: 'night',
+      day,
+      title,
+      summary: buildNightSummaryText(nightSummary)
+    },
+    'game/status': 'night_result'
+  };
+  if (mafiaTarget && !saved) {
+    updates[`publicStudents/${mafiaTarget}/alive`] = false;
+    updates[`publicStudents/${mafiaTarget}/revealedRole`] = secs[mafiaTarget]?.role || '';
+  }
+  await update(ref(db), updates);
+  await checkWinCondition();
+}
+
+// ── 야간 차례 건너뛰기 (결석한 의사·경찰 대비) ──
+async function skipNightTurn() {
+  const st = gameState?.status || 'waiting';
+  if (st === 'night_doctor') {
+    if (!confirm('의사 차례를 보호 없음으로 건너뛰고 마피아 차례로 넘길까요?')) return;
+    await update(ref(db), {
+      'doctorChannel/target': '',
+      'nightSecrets/doctorTarget': '',
+      'game/status': 'night_mafia'
+    });
+    showToast('⏭️ 의사 차례 건너뜀 → 마피아 차례');
+  } else if (st === 'night_police') {
+    if (!confirm('경찰 차례를 조사 없음으로 건너뛰고 야간 결과를 발표할까요?')) return;
+    await completeNightToResult({
+      extraUpdates: {
+        'policeChannel/requestTarget': '',
+        'nightSecrets/policeTarget': ''
+      }
+    });
+    showToast('⏭️ 경찰 차례 건너뜀 → 야간 결과');
+  } else {
+    showToast('건너뛸 수 있는 차례가 아닙니다.', true);
+  }
 }
 
 // ── 의사 자동 전환 ──
@@ -608,13 +734,11 @@ async function handlePoliceRequest(targetVal) {
       eliminatedRole: (mafiaTarget && !saved) ? (secrets[mafiaTarget]?.role || '') : ''
     };
     const histSnap = await get(ref(db, 'game/history'));
-    const histKey = `night-${day}`;
-    const existingNight = histSnap.val()?.[histKey];
-    const seq = existingNight?.seq || nextHistorySeq(histSnap.val());
+    const { seq, histKey, title } = makeNightHistoryMeta(histSnap.val(), day);
 
     await update(ref(db), {
       'nightSecrets/policeTarget': reqTarget,
-      [`policeChannel/results/${day}`]: {
+      [`policeChannel/results/${histKey}`]: {
         day,
         target: reqTarget,
         name: targetSecret.name || publicStudents[reqTarget]?.name || '?',
@@ -628,7 +752,7 @@ async function handlePoliceRequest(targetVal) {
         key: histKey,
         type: 'night',
         day,
-        title: `${day}일차 밤`,
+        title,
         summary: buildNightSummaryText(nightSummary)
       },
       'game/status': 'night_result'
@@ -688,6 +812,7 @@ function renderAll() {
 
   renderStudentTable();
   renderTeacherTimer();
+  updateControlButtons();
 }
 
 // ── F-07 교사 타이머 표시 ──
@@ -715,7 +840,7 @@ async function setTimer(minutes) {
 // ── 투표 진행률 (교사 전용, F-10 기권 표시) ──
 function renderVoteProgress() {
   const students = getMergedStudents();
-  const alive    = Object.values(students).filter(isAlive);
+  const alive    = Object.values(students).filter(isActivePlayer);
   const tally    = computeDayTally(dayVotesData, students, gameState?.candidates);
   const votedIds = Object.keys(dayVotesData || {}).filter(k => alive.some(s => String(s.number) === String(k)) && dayVotesData[k]?.target);
   const pct      = alive.length ? Math.round(tally.votedCount / alive.length * 100) : 0;
@@ -754,7 +879,7 @@ function groupMafiaTalk(talkObj, students) {
 function renderMafiaVoteProgress() {
   const students = getMergedStudents();
   const votes    = mafiaChannelData?.votes || {};
-  const mafias   = Object.values(students).filter(s => isAlive(s) && s.role === '마피아');
+  const mafias   = Object.values(students).filter(s => isActivePlayer(s) && s.role === '마피아');
   const voted    = mafias.filter(s => votes[String(s.number)]?.target);
   const pct      = mafias.length ? Math.round(voted.length / mafias.length * 100) : 0;
 
@@ -921,22 +1046,49 @@ function renderNightStatus() {
     items.push(`<div class="ns-item"><span class="ns-label">💀 최종 결과</span><span class="ns-val">${msg}</span></div>`);
   }
   $('nightStatusBox').innerHTML = items.join('') || '<div style="color:#555;font-size:13px">진행 중...</div>';
+
+  const skipWrap = $('nightSkipWrap');
+  const skipBtn  = $('btnSkipNightTurn');
+  if (skipWrap && skipBtn) {
+    if (g.status === 'night_doctor') {
+      skipWrap.style.display = 'block';
+      skipBtn.textContent = '⏭️ 의사 차례 건너뛰기 (보호 없음)';
+    } else if (g.status === 'night_police') {
+      skipWrap.style.display = 'block';
+      skipBtn.textContent = '⏭️ 경찰 차례 건너뛰기 (조사 없음)';
+    } else {
+      skipWrap.style.display = 'none';
+    }
+  }
 }
 
 function renderStudentTable() {
   const RC    = {'마피아':'mafia','시민':'citizen','의사':'doctor','경찰':'police'};
   const tbody = $('stuTableBody');
   const list  = Object.values(getMergedStudents()).sort((a,b) => Number(a.number) - Number(b.number));
+  const summaryEl = $('stuSummary');
+  if (summaryEl) {
+    const inGameList = list.filter(isInGame);
+    const aliveN = inGameList.filter(isAlive).length;
+    const absentN = list.length - inGameList.length;
+    summaryEl.textContent = absentN > 0
+      ? `참여 ${inGameList.length}명 · 생존 ${aliveN}명 · 결석 제외 ${absentN}명`
+      : `참여 ${inGameList.length}명 · 생존 ${aliveN}명`;
+  }
   if (!list.length) {
     tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#555;padding:20px">학생 데이터가 없습니다.</td></tr>';
     return;
   }
-  tbody.innerHTML = list.map(s => `
-    <tr>
+  tbody.innerHTML = list.map(s => {
+    const statusBadge = !s.inGame
+      ? '<span class="ba2 absent">결석/제외</span>'
+      : `<span class="ba2 ${s.alive?'alive':'dead'}">${s.alive?'생존':'탈락'}</span>`;
+    return `
+    <tr style="${!s.inGame ? 'opacity:.6' : ''}">
       <td style="color:#888;font-size:13px">${esc(s.number)}번</td>
       <td style="font-weight:700">${esc(s.name)}</td>
       <td><span class="br ${RC[s.role]||'none'}">${esc(s.role||'-')}</span></td>
-      <td><span class="ba2 ${s.alive?'alive':'dead'}">${s.alive?'생존':'탈락'}</span></td>
+      <td>${statusBadge}</td>
       <td style="color:${s.roleChecked?'#2ecc71':'#555'};font-size:13px">${s.roleChecked?'✅ 확인':'미확인'}</td>
       <td>
         ${s.alive
@@ -944,7 +1096,8 @@ function renderStudentTable() {
           : `<button class="btn-revive" data-num="${esc(s.number)}" style="padding:4px 10px;background:transparent;border:1px solid #2ecc71;border-radius:6px;color:#2ecc71;cursor:pointer;font-size:12px">복구</button>`
         }
       </td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 }
 
 $('stuTableBody').addEventListener('click', e => {
@@ -968,7 +1121,8 @@ async function checkWinCondition() {
   const secs = secSnap.val() || {};
   const privHist = privHistSnap.val() || {};
   const keys = Object.keys(pubs);
-  const alive = keys.filter(k => isAlive(pubs[k]));
+  const activeKeys = keys.filter(k => isInGame(pubs[k]));
+  const alive = activeKeys.filter(k => isAlive(pubs[k]));
   const assignedCount = alive.filter(k => !!secs[k]?.role).length;
   if (assignedCount === 0) return false;
 
@@ -985,9 +1139,9 @@ async function checkWinCondition() {
     'game/winner': winner,
     'game/candidates': null
   };
-  // 승리 확정 시 모든 학생의 역할 공개
+  // 승리 확정 시 참여 학생의 역할만 공개 (결석 제외 학생은 빈 문자열)
   keys.forEach(k => {
-    updates[`publicStudents/${k}/revealedRole`] = secs[k]?.role || '';
+    updates[`publicStudents/${k}/revealedRole`] = isInGame(pubs[k]) ? (secs[k]?.role || '') : '';
   });
   // F-12 승리 확정 시 날짜별 투표 상세 기록 공개
   Object.entries(privHist).forEach(([hKey, hVal]) => {
@@ -1002,14 +1156,43 @@ async function checkWinCondition() {
 
 // ── 게임 제어 함수 ──
 async function importFromSheets() {
+  const { status, hasRoles } = getControlContext();
+  if (!(status === 'waiting' && !hasRoles)) {
+    showToast('게임 시작 전 대기 단계에서만 명단을 가져올 수 있습니다.', true);
+    return;
+  }
+  if (!confirm('시트(students) 명단으로 학생 목록을 동기화할까요?')) return;
   await syncLegacyStudents(true);
 }
 
 async function assignRoles() {
-  const students = getMergedStudents();
-  const alive = Object.values(students).filter(isAlive);
+  const st = gameState?.status || 'waiting';
+  if (st !== 'waiting' && st !== 'role_assigned') {
+    showToast('대기 중 또는 역할 확인 단계에서만 역할을 배정할 수 있습니다.', true);
+    return;
+  }
+
+  // 역할 배정 직전 최신 DB 기준 생존자만 뽑기 (결석·탈락 학생 완전 제외)
+  const [pubSnap, secSnap] = await Promise.all([
+    get(ref(db, 'publicStudents')),
+    get(ref(db, 'studentSecrets'))
+  ]);
+  const pubs = pubSnap.val() || {};
+  const secs = secSnap.val() || {};
+  const allKeys = [...new Set([...Object.keys(pubs), ...Object.keys(secs)])];
+
+  const hasExistingRoles = st === 'role_assigned' || allKeys.some(k => isAlive(pubs[k]) && !!secs[k]?.role);
+  if (hasExistingRoles) {
+    if (!confirm('이미 역할이 배정되어 있습니다. 역할을 새로 배정하시겠습니까?')) return;
+  }
+
+  const alive = allKeys
+    .filter(k => pubs[k] && isAlive(pubs[k]))
+    .map(k => ({ number: String(pubs[k].number ?? k), name: pubs[k].name || secs[k]?.name || '' }));
   const total = alive.length;
-  if (total < 6) { showToast('최소 6명 이상 필요합니다.', true); return; }
+  const absentCount = allKeys.length - total;
+  if (total < 6) { showToast('참여 가능한 생존 학생이 최소 6명 이상 필요합니다.', true); return; }
+
   let mafiaCount;
   if      (total<=8)  mafiaCount=1;
   else if (total<=12) mafiaCount=2;
@@ -1050,6 +1233,7 @@ async function assignRoles() {
 
   Object.entries(roleMap).forEach(([num, role]) => {
     updates[`studentSecrets/${num}/role`] = role;
+    updates[`publicStudents/${num}/inGame`] = true;
     updates[`publicStudents/${num}/roleChecked`] = false;
     updates[`publicStudents/${num}/revealedRole`] = '';
     updates[`privateRoles/${num}`] = role === '마피아'
@@ -1057,19 +1241,28 @@ async function assignRoles() {
       : { role };
   });
 
-  // 이번 판에 배정되지 않은(결석·탈락) 학생의 이전 역할 정리 (형제 경로라 상위·하위 충돌 없음)
-  Object.keys(students).forEach(num => {
+  // 배정 직전 탈락(결석) 상태인 학생은 전체 인원 및 역할에서 완전 제외 (형제 경로라 상위·하위 충돌 없음)
+  allKeys.forEach(num => {
     const key = String(num);
     if (roleMap[key] !== undefined) return;
+    updates[`publicStudents/${key}/inGame`] = false;
+    updates[`publicStudents/${key}/roleChecked`] = false;
+    updates[`publicStudents/${key}/revealedRole`] = '';
     updates[`studentSecrets/${key}/role`] = '';
     updates[`privateRoles/${key}`] = null;
   });
 
   await update(ref(db), updates);
-  showToast(`✅ 총 ${total}명 | 마피아 ${mafiaCount}명, 의사 1명, 경찰 1명 배정 완료`);
+  const exclMsg = absentCount > 0 ? ` (결석 제외 ${absentCount}명)` : '';
+  showToast(`✅ 참여 ${total}명${exclMsg} | 마피아 ${mafiaCount}명, 의사 1명, 경찰 1명 배정 완료`);
 }
 
 async function startVoting() {
+  const { status, hasRoles } = getControlContext();
+  if (!((status === 'role_assigned' || status === 'waiting') && hasRoles)) {
+    showToast('역할 배정 후 대기 또는 역할 확인 단계에서만 낮 투표를 시작할 수 있습니다.', true);
+    return;
+  }
   lastLiveTallyJson = '';
   await update(ref(db), {
     'dayVotes': null,
@@ -1084,6 +1277,11 @@ async function startVoting() {
 }
 
 async function endVoting() {
+  const st = gameState?.status || 'waiting';
+  if (st !== 'voting') {
+    showToast('낮 투표 중일 때만 투표를 종료할 수 있습니다.', true);
+    return;
+  }
   const [votesSnap, pubSnap, secSnap, histSnap] = await Promise.all([
     get(ref(db, 'dayVotes')),
     get(ref(db, 'publicStudents')),
@@ -1096,7 +1294,13 @@ async function endVoting() {
   const hist = histSnap.val() || {};
   const students = {};
   Object.keys(pubs).forEach(k => {
-    students[k] = { number: k, name: pubs[k].name, alive: isAlive(pubs[k]), role: secs[k]?.role || '' };
+    students[k] = {
+      number: k,
+      name: pubs[k].name,
+      alive: isAlive(pubs[k]),
+      inGame: pubs[k].inGame !== undefined ? isInGame(pubs[k]) : true,
+      role: secs[k]?.role || ''
+    };
   });
 
   const wasRevote = Array.isArray(gameState?.candidates) && gameState.candidates.length > 0;
@@ -1177,8 +1381,13 @@ async function endVoting() {
 }
 
 async function startNight() {
+  const { status, hasRoles, unresolvedTie } = getControlContext();
+  if (!((status === 'result' && !unresolvedTie) || (status === 'waiting' && hasRoles))) {
+    showToast(unresolvedTie ? '동점 처리를 먼저 완료해 주세요.' : '투표 결과 확인 후 또는 대기 중에서만 야간을 시작할 수 있습니다.', true);
+    return;
+  }
   const students = getMergedStudents();
-  const hasDoctor = Object.values(students).some(s => isAlive(s) && s.role === '의사');
+  const hasDoctor = Object.values(students).some(s => isActivePlayer(s) && s.role === '의사');
   await update(ref(db), {
     'doctorChannel': null,
     'mafiaChannel': null,
@@ -1191,14 +1400,17 @@ async function startNight() {
 }
 
 async function endMafiaVote() {
-  const [votesSnap, nsSnap, pubSnap, secSnap] = await Promise.all([
+  const st = gameState?.status || 'waiting';
+  if (st !== 'night_mafia') {
+    showToast('마피아 투표 차례에서만 종료할 수 있습니다.', true);
+    return;
+  }
+  const [votesSnap, pubSnap, secSnap] = await Promise.all([
     get(ref(db, 'mafiaChannel/votes')),
-    get(ref(db, 'nightSecrets')),
     get(ref(db, 'publicStudents')),
     get(ref(db, 'studentSecrets'))
   ]);
   const votes = votesSnap.val() || {};
-  const ns    = nsSnap.val() || {};
   const pubs  = pubSnap.val() || {};
   const secs  = secSnap.val() || {};
 
@@ -1216,70 +1428,45 @@ async function endMafiaVote() {
     mafiaTarget = String(tops[Math.floor(Math.random() * tops.length)][0]);
   }
 
-  const hasPolice = Object.keys(pubs).some(k => isAlive(pubs[k]) && secs[k]?.role === '경찰');
+  const hasPolice = Object.keys(pubs).some(k => isInGame(pubs[k]) && isAlive(pubs[k]) && secs[k]?.role === '경찰');
   if (hasPolice) {
     await update(ref(db), {
       'nightSecrets/mafiaTarget': mafiaTarget,
       'game/status': 'night_police'
     });
   } else {
-    const doctorTarget = String(ns.doctorTarget || '');
-    const saved = !!(mafiaTarget && mafiaTarget === doctorTarget);
-    const nightSummary = {
-      doctorTargetName: doctorTarget ? (pubs[doctorTarget]?.name || secs[doctorTarget]?.name || '?') : '',
-      mafiaTargetNum: mafiaTarget,
-      mafiaTargetName: mafiaTarget ? (pubs[mafiaTarget]?.name || secs[mafiaTarget]?.name || '?') : '',
-      saved,
-      eliminatedRole: (mafiaTarget && !saved) ? (secs[mafiaTarget]?.role || '') : ''
-    };
-    const day = Math.max(1, Number(gameState?.round || 2) - 1);
-    const histSnap = await get(ref(db, 'game/history'));
-    const histKey = `night-${day}`;
-    const seq = histSnap.val()?.[histKey]?.seq || nextHistorySeq(histSnap.val());
-    const updates = {
-      'nightSecrets/mafiaTarget': mafiaTarget,
-      'game/nightSummary': nightSummary,
-      [`game/history/${histKey}`]: {
-        seq,
-        key: histKey,
-        type: 'night',
-        day,
-        title: `${day}일차 밤`,
-        summary: buildNightSummaryText(nightSummary)
-      },
-      'game/status': 'night_result'
-    };
-    if (mafiaTarget && !saved) {
-      updates[`publicStudents/${mafiaTarget}/alive`] = false;
-      updates[`publicStudents/${mafiaTarget}/revealedRole`] = secs[mafiaTarget]?.role || '';
-    }
-    await update(ref(db), updates);
-    await checkWinCondition();
+    await completeNightToResult({
+      extraUpdates: { 'nightSecrets/mafiaTarget': mafiaTarget },
+      mafiaTargetOverride: mafiaTarget
+    });
   }
   showToast('🔪 마피아 투표 종료!');
 }
 
 async function finishNight() {
-  if (gameState?.status === 'night_result') {
-    const [nsSnap, pubSnap, secSnap] = await Promise.all([
-      get(ref(db, 'nightSecrets')),
-      get(ref(db, 'publicStudents')),
-      get(ref(db, 'studentSecrets'))
-    ]);
-    const ns   = nsSnap.val() || {};
-    const pubs = pubSnap.val() || {};
-    const secs = secSnap.val() || {};
-    const mafiaT  = String(ns.mafiaTarget || '');
-    const doctorT = String(ns.doctorTarget || '');
-    const saved   = !!(mafiaT && mafiaT === doctorT);
-    if (mafiaT && !saved && pubs[mafiaT] && isAlive(pubs[mafiaT])) {
-      await update(ref(db), {
-        [`publicStudents/${mafiaT}/alive`]: false,
-        [`publicStudents/${mafiaT}/revealedRole`]: secs[mafiaT]?.role || ''
-      });
-      const won = await checkWinCondition();
-      if (won) { showToast('☀️ 야간 종료!'); return; }
-    }
+  const st = gameState?.status || 'waiting';
+  if (st !== 'night_result') {
+    showToast('야간 결과 단계에서만 야간을 종료할 수 있습니다.', true);
+    return;
+  }
+  const [nsSnap, pubSnap, secSnap] = await Promise.all([
+    get(ref(db, 'nightSecrets')),
+    get(ref(db, 'publicStudents')),
+    get(ref(db, 'studentSecrets'))
+  ]);
+  const ns   = nsSnap.val() || {};
+  const pubs = pubSnap.val() || {};
+  const secs = secSnap.val() || {};
+  const mafiaT  = String(ns.mafiaTarget || '');
+  const doctorT = String(ns.doctorTarget || '');
+  const saved   = !!(mafiaT && mafiaT === doctorT);
+  if (mafiaT && !saved && pubs[mafiaT] && isAlive(pubs[mafiaT])) {
+    await update(ref(db), {
+      [`publicStudents/${mafiaT}/alive`]: false,
+      [`publicStudents/${mafiaT}/revealedRole`]: secs[mafiaT]?.role || ''
+    });
+    const won = await checkWinCondition();
+    if (won) { showToast('☀️ 야간 종료!'); return; }
   }
   await update(ref(db, 'game'), { status: 'waiting' });
   showToast('☀️ 야간 종료!');
@@ -1305,6 +1492,7 @@ async function resetGame() {
   Object.keys(students).forEach(num => {
     updates[`studentSecrets/${num}/role`] = '';
     updates[`publicStudents/${num}/alive`] = true;
+    updates[`publicStudents/${num}/inGame`] = true;
     updates[`publicStudents/${num}/roleChecked`] = false;
     updates[`publicStudents/${num}/revealedRole`] = '';
   });
@@ -1315,17 +1503,31 @@ async function resetGame() {
 
 // 동적 버튼(탈락/복구)은 window에 노출
 window._elim = async function(num, name) {
-  if (!confirm(`${name} 학생을 탈락 처리하시겠습니까?`)) return;
-  await update(ref(db), {
-    [`publicStudents/${num}/alive`]: false,
-    [`publicStudents/${num}/revealedRole`]: studentSecrets[num]?.role || ''
-  });
-  await checkWinCondition();
-  showToast(`${name} 탈락 처리`);
+  const isPreGame = (gameState?.status || 'waiting') === 'waiting' && !studentSecrets[num]?.role;
+  const msg = isPreGame
+    ? `${name} 학생을 결석 처리해 이번 게임 전체 인원에서 제외할까요?`
+    : `${name} 학생을 탈락 처리하시겠습니까?`;
+  if (!confirm(msg)) return;
+  if (isPreGame) {
+    await update(ref(db), {
+      [`publicStudents/${num}/alive`]: false,
+      [`publicStudents/${num}/inGame`]: false,
+      [`publicStudents/${num}/revealedRole`]: ''
+    });
+    showToast(`${name} 결석 제외 처리`);
+  } else {
+    await update(ref(db), {
+      [`publicStudents/${num}/alive`]: false,
+      [`publicStudents/${num}/revealedRole`]: studentSecrets[num]?.role || ''
+    });
+    await checkWinCondition();
+    showToast(`${name} 탈락 처리`);
+  }
 };
 window._revive = async function(num) {
   await update(ref(db), {
     [`publicStudents/${num}/alive`]: true,
+    [`publicStudents/${num}/inGame`]: true,
     [`publicStudents/${num}/revealedRole`]: ''
   });
   showToast('복구 완료');
@@ -1346,6 +1548,7 @@ $('btnEndVote').addEventListener('click', endVoting);
 $('btnNight').addEventListener('click', startNight);
 $('btnMafiaVote').addEventListener('click', endMafiaVote);
 $('btnFinishNight').addEventListener('click', finishNight);
+$('btnSkipNightTurn').addEventListener('click', skipNightTurn);
 $('btnReset').addEventListener('click', resetGame);
 $('btnReset2').addEventListener('click', resetGame);
 document.querySelectorAll('[data-timer-min]').forEach(btn => {
