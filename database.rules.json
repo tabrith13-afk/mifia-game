@@ -1,0 +1,108 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "admins": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": false
+    },
+
+    "students": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "studentSecrets": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "nightSecrets": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "privateHistory": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "sessions": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && (!newData.exists() || (newData.child('number').isString() && newData.child('password').isString() && root.child('studentSecrets').child(newData.child('number').val()).child('password').val() === newData.child('password').val()))"
+      }
+    },
+
+    "publicStudents": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$num": {
+        "roleChecked": {
+          ".write": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $num && newData.val() === true"
+        }
+      }
+    },
+
+    "privateRoles": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$num": {
+        ".read": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $num"
+      }
+    },
+
+    "game": {
+      ".read": "auth != null",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true"
+    },
+
+    "dayVotes": {
+      ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "$num": {
+        ".read": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $num",
+        ".write": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $num && root.child('publicStudents').child($num).child('alive').val() === true && root.child('game/status').val() === 'voting'"
+      }
+    },
+
+    "doctorChannel": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (root.child('privateRoles').child(root.child('sessions').child(auth.uid).child('number').val()).child('role').val() === '의사' && root.child('publicStudents').child(root.child('sessions').child(auth.uid).child('number').val()).child('alive').val() === true))",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "target": {
+        ".write": "auth != null && root.child('privateRoles').child(root.child('sessions').child(auth.uid).child('number').val()).child('role').val() === '의사' && root.child('publicStudents').child(root.child('sessions').child(auth.uid).child('number').val()).child('alive').val() === true && root.child('game/status').val() === 'night_doctor'"
+      }
+    },
+
+    "mafiaChannel": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || (root.child('privateRoles').child(root.child('sessions').child(auth.uid).child('number').val()).child('role').val() === '마피아' && root.child('publicStudents').child(root.child('sessions').child(auth.uid).child('number').val()).child('alive').val() === true))",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "talk": {
+        "$authorNum": {
+          ".write": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $authorNum && root.child('privateRoles').child($authorNum).child('role').val() === '마피아' && root.child('publicStudents').child($authorNum).child('alive').val() === true && root.child('game/status').val() === 'night_mafia'",
+          "reactions": {
+            "$reactorNum": {
+              ".write": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $reactorNum && root.child('privateRoles').child($reactorNum).child('role').val() === '마피아' && root.child('publicStudents').child($reactorNum).child('alive').val() === true && root.child('game/status').val() === 'night_mafia' && (newData.val() === 'up' || newData.val() === 'down' || !newData.exists())"
+            }
+          }
+        }
+      },
+      "votes": {
+        "$mafiaNum": {
+          ".write": "auth != null && root.child('sessions').child(auth.uid).child('number').val() === $mafiaNum && root.child('privateRoles').child($mafiaNum).child('role').val() === '마피아' && root.child('publicStudents').child($mafiaNum).child('alive').val() === true && root.child('game/status').val() === 'night_mafia'"
+        }
+      }
+    },
+
+    "policeChannel": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).val() === true || root.child('privateRoles').child(root.child('sessions').child(auth.uid).child('number').val()).child('role').val() === '경찰')",
+      ".write": "auth != null && root.child('admins').child(auth.uid).val() === true",
+      "requestTarget": {
+        ".write": "auth != null && root.child('privateRoles').child(root.child('sessions').child(auth.uid).child('number').val()).child('role').val() === '경찰' && root.child('publicStudents').child(root.child('sessions').child(auth.uid).child('number').val()).child('alive').val() === true && root.child('game/status').val() === 'night_police'"
+      }
+    }
+  }
+}

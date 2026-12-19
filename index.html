@@ -3,189 +3,419 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0e1014">
 <title>마피아 게임</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'Noto Sans KR','Apple SD Gothic Neo',sans-serif;background:#0a0a0a;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;overflow-y:auto}
-#loginScreen{text-align:center;padding:30px 20px;width:100%;max-width:380px}
-.game-logo{font-size:52px;margin-bottom:8px}
-.game-title{font-size:26px;font-weight:800;letter-spacing:4px;color:#e74c3c;margin-bottom:6px;text-shadow:0 0 20px rgba(231,76,60,.6)}
-.game-sub{font-size:13px;color:#888;margin-bottom:36px}
-.inp-group{margin-bottom:16px;text-align:left}
-.inp-group label{display:block;font-size:13px;color:#aaa;margin-bottom:6px;font-weight:600}
-.inp-group input{width:100%;padding:14px 16px;background:#1a1a1a;border:2px solid #333;border-radius:12px;color:#fff;font-size:20px;text-align:center;letter-spacing:3px;outline:none;transition:border-color .2s}
-.inp-group input:focus{border-color:#e74c3c}
-.inp-group input::placeholder{color:#555;font-size:14px;letter-spacing:1px}
-.btn-login{width:100%;padding:16px;background:#e74c3c;border:none;border-radius:12px;color:#fff;font-size:18px;font-weight:800;cursor:pointer;margin-top:8px;transition:all .2s;letter-spacing:2px}
-.btn-login:hover{background:#c0392b}.btn-login:disabled{background:#555;cursor:not-allowed}
-.err{color:#e74c3c;font-size:13px;margin-top:12px;min-height:20px}
-#roleScreen{display:none;text-align:center;padding:20px;width:100%;max-width:400px}
-.role-header{font-size:16px;color:#888;margin-bottom:20px}
-.role-card{background:#111;border-radius:24px;padding:40px 30px;margin-bottom:24px;border:3px solid}
-.role-card.citizen{border-color:#3498db;box-shadow:0 0 40px rgba(52,152,219,.2)}
-.role-card.mafia{border-color:#e74c3c;box-shadow:0 0 40px rgba(231,76,60,.3)}
-.role-card.doctor{border-color:#2ecc71;box-shadow:0 0 40px rgba(46,204,113,.2)}
-.role-card.police{border-color:#f39c12;box-shadow:0 0 40px rgba(243,156,18,.2)}
-.role-icon{font-size:64px;margin-bottom:16px}
-.role-name{font-size:36px;font-weight:900;letter-spacing:4px;margin-bottom:12px}
-.role-card.citizen .role-name{color:#3498db}.role-card.mafia .role-name{color:#e74c3c}
-.role-card.doctor .role-name{color:#2ecc71}.role-card.police .role-name{color:#f39c12}
-.role-desc{font-size:15px;color:#ccc;line-height:1.6;margin-bottom:24px}
-.role-tip{background:rgba(255,255,255,.05);border-radius:12px;padding:14px 16px;font-size:13px;color:#aaa;line-height:1.6}
-.btn-confirm{width:100%;padding:16px;border:none;border-radius:12px;color:#fff;font-size:17px;font-weight:800;cursor:pointer;letter-spacing:2px;transition:all .2s}
-.btn-confirm.citizen{background:#3498db}.btn-confirm.mafia{background:#e74c3c}
-.btn-confirm.doctor{background:#2ecc71}.btn-confirm.police{background:#f39c12}
-#blackScreen{display:none;text-align:center;padding:30px;width:100%}
-.black-icon{font-size:48px;margin-bottom:16px;opacity:.4}
-.black-msg{font-size:18px;color:#333;letter-spacing:2px;margin-bottom:8px}
-.black-sub{font-size:13px;color:#222}
-.dot{display:inline-block;width:6px;height:6px;background:#333;border-radius:50%;margin:0 3px;animation:pulse 1.4s infinite ease-in-out}
+:root{
+  --bg:#0e1014; --card:#171a21; --card2:#1e222b; --line:#2a2f3a; --line2:#363c49;
+  --text:#f2f3f5; --sub:#a4aab6; --mute:#6c7380;
+  --red:#ef4444; --blue:#3b82f6; --green:#22c55e; --amber:#f59e0b; --purple:#a855f7;
+  --radius:18px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{font-family:'Pretendard Variable',Pretendard,'Noto Sans KR','Apple SD Gothic Neo',sans-serif;color:var(--text);min-height:100vh;
+  background:radial-gradient(120% 60% at 50% -10%,#1d1418 0%,var(--bg) 60%) fixed;line-height:1.5;word-break:keep-all}
+button{font-family:inherit;color:inherit}
+.hidden{display:none!important}
+
+/* ── 상단 바 ── */
+#topbar{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;padding:10px 14px;
+  background:rgba(14,16,20,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.tb-logo{font-weight:900;letter-spacing:2px;color:var(--red);font-size:14px;flex:none}
+.tb-phase{flex:1;min-width:0;text-align:center;font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb-phase b{color:var(--text)}
+.tb-me{flex:none;display:flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line);
+  font-size:12px;font-weight:700;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.tb-me .lock{font-size:11px;color:var(--mute)}
+.tb-me.peek{border-color:var(--sub)}
+.tb-me.dead{opacity:.75}
+.tb-menu-wrap{position:relative;flex:none}
+.tb-menu-btn{width:32px;height:32px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--sub);
+  font-size:16px;font-weight:900;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.tb-menu-btn:active{transform:scale(.94)}
+.tb-menu{position:absolute;top:38px;right:0;min-width:132px;background:var(--card);border:1px solid var(--line2);border-radius:12px;
+  padding:6px;box-shadow:0 12px 32px rgba(0,0,0,.55);z-index:80}
+.tb-menu button{width:100%;padding:10px 12px;border:none;border-radius:8px;background:transparent;color:var(--text);font-size:14px;font-weight:700;
+  text-align:left;cursor:pointer;display:flex;align-items:center;gap:8px}
+.tb-menu button:hover,.tb-menu button:active{background:var(--card2)}
+
+/* ── 토론 타이머 띠 (F-07) ── */
+#timerBar{position:sticky;top:53px;z-index:55;display:flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;
+  background:rgba(59,130,246,.16);border-bottom:1px solid rgba(59,130,246,.35);color:#bfdbfe;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#timerBar.urgent{background:rgba(239,68,68,.24);border-bottom-color:rgba(239,68,68,.55);color:#fecaca}
+
+/* ── 내 역할 꾹 누르기 패널 (F-08, F-09) ── */
+#rolePeekPanel{position:fixed;top:58px;right:12px;left:12px;max-width:340px;margin-left:auto;z-index:75;
+  background:rgba(23,26,33,.98);border:1px solid var(--line2);border-radius:16px;padding:14px 16px;
+  box-shadow:0 18px 42px rgba(0,0,0,.65);pointer-events:none}
+.peek-head{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:800}
+.peek-sec{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);font-size:13px;line-height:1.6}
+.peek-sec-title{font-size:11px;font-weight:800;color:var(--mute);margin-bottom:4px}
+.peek-note{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0}
+.peek-dead{text-decoration:line-through;opacity:.55}
+
+/* ── 공통 레이아웃 ── */
+.screen{display:none;width:100%;max-width:480px;margin:0 auto;padding:20px 16px 140px}
+#loginScreen{display:flex}
+.screen.center{min-height:calc(100vh - 60px);flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.card + .card{margin-top:12px}
+.sec-title{font-size:13px;font-weight:800;color:var(--sub);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sec-title .cnt{font-weight:600;color:var(--mute)}
+.head{margin-bottom:16px}
+.head h2{font-size:24px;font-weight:900;letter-spacing:-.3px}
+.head p{font-size:14px;color:var(--sub);margin-top:4px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;background:rgba(255,255,255,.07)}
+.c-마피아{color:var(--red)}.c-시민{color:var(--blue)}.c-의사{color:var(--green)}.c-경찰{color:var(--amber)}
+
+/* ── 로그인 ── */
+#loginScreen .logo{font-size:56px;line-height:1;margin-bottom:12px}
+#loginScreen h1{font-size:34px;font-weight:900;letter-spacing:8px;color:var(--red);text-shadow:0 0 28px rgba(239,68,68,.45)}
+#loginScreen .lead{font-size:14px;color:var(--sub);margin:6px 0 32px}
+.login-form{width:100%;max-width:340px;text-align:left}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:6px}
+.field input{width:100%;height:58px;padding:0 16px;background:var(--card);border:2px solid var(--line);border-radius:14px;color:var(--text);
+  font-size:20px;font-weight:700;text-align:center;outline:none;transition:border-color .15s;font-family:inherit}
+.field input:focus{border-color:var(--red)}
+.field input::placeholder{color:var(--mute);font-size:15px;font-weight:500}
+.err{color:var(--red);font-size:14px;font-weight:600;margin-top:12px;min-height:22px;text-align:center}
+
+/* ── 버튼 ── */
+.btn{width:100%;height:56px;border:none;border-radius:14px;font-size:16px;font-weight:800;cursor:pointer;background:var(--red);color:#fff;transition:transform .1s,filter .15s,background .15s}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{background:var(--card2);color:var(--mute);cursor:not-allowed}
+.btn.blue{background:var(--blue)}.btn.green{background:var(--green);color:#0b1a10}.btn.amber{background:var(--amber);color:#1f1400}.btn.purple{background:var(--purple)}
+.btn.light{background:#fff;color:#111}
+.btn.ghost{background:var(--card2);border:1px solid var(--line2);color:var(--text)}
+.btn-row{display:flex;gap:8px}
+.btn-row .btn{flex:1;font-size:15px;padding:0 8px}
+.action-bar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:12px 16px calc(12px + env(safe-area-inset-bottom));
+  background:linear-gradient(to top,var(--bg) 76%,rgba(14,16,20,0))}
+.action-bar > *{max-width:448px;margin:0 auto}
+.hint{text-align:center;font-size:13px;color:var(--sub);margin-bottom:8px;min-height:20px}
+.hint b{color:var(--text)}
+.done-box{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+.done-box .i{font-size:24px}.done-box .t{font-size:15px;font-weight:700}.done-box .s{font-size:13px;color:var(--sub)}
+
+/* ── 학생 선택 그리드 ── */
+.s-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+@media(min-width:420px){.s-grid{grid-template-columns:repeat(4,1fr)}}
+.s-btn{position:relative;min-height:78px;border-radius:14px;border:2px solid var(--line);background:var(--card);cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:8px 4px;transition:transform .1s,border-color .15s,background .15s}
+.s-btn .snum{font-size:12px;font-weight:700;color:var(--mute)}
+.s-btn .sname{font-size:16px;font-weight:800}
+.s-btn .tag{font-size:10px;font-weight:800;color:var(--mute)}
+.s-btn .tag-vote{font-size:10px;font-weight:800;color:#d8b4fe;margin-top:2px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-btn:active:not(:disabled){transform:scale(.96)}
+.s-btn:disabled{opacity:.38;cursor:not-allowed}
+.s-btn .check{position:absolute;top:6px;right:8px;font-size:13px;opacity:0}
+.s-btn.selected .check{opacity:1}
+.s-btn.selected{--acc:var(--red)}
+.s-btn.selected{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 16%,var(--card));box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}
+.s-btn.selected .sname{color:var(--acc)}
+.s-grid.ns .s-btn.selected{--acc:var(--green)}
+.s-grid.ms .s-btn.selected{--acc:var(--purple)}
+.s-grid.ps .s-btn.selected{--acc:var(--amber)}
+.s-grid.locked .s-btn{pointer-events:none}
+.s-grid.locked .s-btn:not(.selected){opacity:.55}
+#dayGrid.locked .s-btn{pointer-events:auto}
+#dayGrid .s-btn{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.memo-badge{position:absolute;top:5px;left:6px;font-size:13px;line-height:1;padding:2px 4px;border-radius:7px;background:rgba(14,16,20,.78);border:1px solid var(--line2)}
+.memo-badge.suspect{border-color:rgba(245,158,11,.6)}
+.memo-badge.trust{border-color:rgba(34,197,94,.6)}
+.abstain-wrap{margin-top:12px}
+.abstain-btn{border:2px dashed var(--line2);background:var(--card);color:var(--sub);height:50px;font-size:15px}
+.abstain-btn.selected{border-style:solid;border-color:var(--amber);background:rgba(245,158,11,.14);color:var(--amber)}
+.abstain-chip{display:inline-flex;align-items:center;gap:6px;margin-top:12px;padding:6px 12px;border-radius:999px;background:rgba(148,163,184,.12);border:1px solid var(--line2);color:var(--sub);font-size:13px;font-weight:700}
+.memo-sheet{display:none;position:fixed;inset:0;z-index:920;align-items:flex-end;justify-content:center;padding:16px;background:rgba(5,6,8,.72);backdrop-filter:blur(3px)}
+.memo-sheet.open{display:flex}
+.memo-card{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line2);border-radius:20px;padding:18px;box-shadow:0 20px 48px rgba(0,0,0,.65)}
+.memo-head{text-align:center;margin-bottom:14px}
+.memo-head .t{font-size:17px;font-weight:900}
+.memo-head .s{font-size:12px;color:var(--mute);margin-top:2px}
+.memo-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.memo-btn{height:52px;border-radius:12px;border:1px solid var(--line2);background:var(--card2);font-size:14px;font-weight:800;cursor:pointer}
+.memo-btn.suspect{border-color:rgba(245,158,11,.55);color:var(--amber)}
+.memo-btn.trust{border-color:rgba(34,197,94,.55);color:var(--green)}
+.memo-btn.clear{color:var(--sub)}
+.vote-recap{margin-top:8px;border-radius:10px;background:var(--card2);border:1px solid var(--line);padding:8px 10px}
+.vote-recap summary{cursor:pointer;font-size:12px;font-weight:800;color:var(--blue);list-style:none}
+.vote-recap summary::-webkit-details-marker{display:none}
+.vote-recap-list{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--sub)}
+.vote-recap-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.vote-recap-row b{color:var(--text)}
+.done-wrap{display:flex;flex-direction:column;gap:8px}
+
+/* ── 마피아 작전 회의 (F-13) ── */
+.talk-card{margin-bottom:14px;border-color:rgba(168,85,247,.38);background:linear-gradient(180deg,rgba(168,85,247,.08),var(--card))}
+.consensus-badge{padding:3px 9px;border-radius:999px;background:rgba(34,197,94,.16);border:1px solid rgba(34,197,94,.45);color:var(--green);font-size:11px;font-weight:800}
+.talk-list{display:flex;flex-direction:column;gap:8px}
+.talk-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line)}
+.talk-text{flex:1;min-width:0;font-size:13px;line-height:1.45}
+.talk-text .tg{color:#e9d5ff;font-weight:800}
+.talk-text .rs{color:var(--sub);font-size:12px}
+.talk-reacts{display:flex;gap:5px;flex:none}
+.rx-btn{padding:6px 9px;border-radius:9px;border:1px solid var(--line2);background:var(--card);font-size:12px;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:3px;min-height:34px}
+.rx-btn.on-up{border-color:var(--green);background:rgba(34,197,94,.18);color:var(--green)}
+.rx-btn.on-down{border-color:var(--red);background:rgba(239,68,68,.18);color:var(--red)}
+.talk-empty{font-size:13px;color:var(--mute);text-align:center;padding:8px 0}
+.reason-panel{background:var(--card);border:1px solid var(--line2);border-radius:14px;padding:10px;margin-bottom:8px}
+.reason-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:800;color:var(--sub);margin-bottom:8px}
+.reason-cancel{border:none;background:transparent;color:var(--mute);font-size:12px;font-weight:700;cursor:pointer}
+.reason-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.reason-btn{padding:11px 8px;border-radius:10px;border:1px solid var(--line2);background:var(--card2);color:var(--text);font-size:13px;font-weight:700;cursor:pointer}
+.reason-btn:active{background:rgba(168,85,247,.25);border-color:var(--purple)}
+
+/* ── 역할 카드 ── */
+.role-card{width:100%;border-radius:24px;padding:36px 24px 24px;margin:16px 0 20px;background:var(--card);border:2px solid var(--acc);
+  box-shadow:0 0 60px color-mix(in srgb,var(--acc) 22%,transparent)}
+.role-card .ri{font-size:68px;line-height:1;margin-bottom:12px}
+.role-card .rn{font-size:38px;font-weight:900;letter-spacing:4px;color:var(--acc)}
+.role-card .rd{font-size:16px;color:var(--text);margin:10px 0 18px}
+.role-card .rt{text-align:left;background:rgba(255,255,255,.04);border-radius:14px;padding:14px 16px;font-size:14px;color:var(--sub);line-height:1.8}
+.role-team{margin-top:12px;text-align:left;padding:12px 14px;border-radius:12px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);font-size:13px;color:#fecaca}
+.role-team b{display:block;font-size:11px;color:#fca5a5;margin-bottom:2px}
+.role-greet{font-size:16px;color:var(--sub)}
+
+/* ── 대기 화면 ── */
+.wait-ico{font-size:56px;line-height:1;margin-bottom:16px}
+.wait-title{font-size:20px;font-weight:800;color:#c9ced8}
+.wait-sub{font-size:14px;color:var(--mute);margin-top:6px}
+.dots{margin-top:18px}
+.dot{display:inline-block;width:7px;height:7px;background:var(--sub);border-radius:50%;margin:0 4px;animation:pulse 1.4s infinite ease-in-out}
 .dot:nth-child(2){animation-delay:.2s}.dot:nth-child(3){animation-delay:.4s}
-@keyframes pulse{0%,80%,100%{opacity:.2}40%{opacity:1}}
-#voteScreen{display:none;padding:20px 16px 48px;width:100%;max-width:500px}
-.vote-title{font-size:22px;font-weight:800;color:#e74c3c;letter-spacing:2px;margin-bottom:8px;text-align:center}
-.vote-desc{font-size:13px;color:#888;text-align:center;margin-bottom:20px}
-.s-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:20px}
-.s-btn{height:64px;border-radius:12px;border:2px solid #333;background:#1a1a1a;color:#fff;cursor:pointer;font-weight:700;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;transition:all .15s;padding:4px}
-.s-btn .snum{font-size:10px;color:#888}.s-btn .sname{font-size:13px}
-.s-btn:hover:not(.elim):not(.me):not(.no-sel){border-color:#e74c3c;background:#2a1a1a;transform:scale(1.04)}
-.s-btn.selected{border-color:#e74c3c;background:#2a0a0a;box-shadow:0 0 14px rgba(231,76,60,.5)}
-.s-btn.selected .sname{color:#e74c3c}
-.s-btn.elim{opacity:.22;cursor:not-allowed;text-decoration:line-through}
-.s-btn.me{border-color:#444;opacity:.45;cursor:not-allowed}
-.s-btn.no-sel{border-color:#444;opacity:.3;cursor:not-allowed}
-.s-btn.ns:hover:not(.elim):not(.no-sel){border-color:#2ecc71;background:#0a2a1a}
-.s-btn.ns.selected{border-color:#2ecc71;background:#0a2a1a;box-shadow:0 0 14px rgba(46,204,113,.5)}
-.s-btn.ns.selected .sname{color:#2ecc71}
-.s-btn.ps:hover:not(.elim){border-color:#f39c12;background:#2a1a0a}
-.s-btn.ps.selected{border-color:#f39c12;background:#2a1a0a;box-shadow:0 0 14px rgba(243,156,18,.5)}
-.s-btn.ps.selected .sname{color:#f39c12}
-.s-btn.ms:hover:not(.elim):not(.no-sel){border-color:#9b59b6;background:#1a0a2a}
-.s-btn.ms.selected{border-color:#9b59b6;background:#1a0a2a;box-shadow:0 0 14px rgba(155,89,182,.5)}
-.s-btn.ms.selected .sname{color:#9b59b6}
-.btn-vote{width:100%;padding:16px;background:#e74c3c;border:none;border-radius:12px;color:#fff;font-size:17px;font-weight:800;cursor:pointer;letter-spacing:2px;transition:all .2s}
-.btn-vote:disabled{background:#333;color:#555;cursor:not-allowed}
-.btn-vote.green{background:#2ecc71}.btn-vote.orange{background:#f39c12}.btn-vote.purple{background:#9b59b6}
-.voted-notice{text-align:center;padding:20px;background:#1a1a1a;border-radius:14px;border:2px solid #333}
-.v-icon{font-size:32px;margin-bottom:8px}.v-text{color:#aaa;font-size:14px}
-#nightScreen{display:none;padding:20px 16px 48px;width:100%;max-width:500px}
-.night-title{font-size:22px;font-weight:800;letter-spacing:2px;margin-bottom:8px;text-align:center}
-.night-title.doctor{color:#2ecc71}.night-title.mafia{color:#9b59b6}.night-title.police{color:#f39c12}
-.night-desc{font-size:13px;color:#888;text-align:center;margin-bottom:20px}
-#resultScreen{display:none;padding:20px 16px 48px;width:100%;max-width:500px}
-.result-title{font-size:22px;font-weight:800;color:#f39c12;letter-spacing:2px;margin-bottom:6px;text-align:center}
-.result-sub{font-size:13px;color:#888;text-align:center;margin-bottom:16px}
-.chart-wrap{position:relative;height:220px;margin-bottom:20px}
-.r-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #1e1e1e}
-.r-rank{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800}
-.r-rank.first{background:#e74c3c;color:#fff}.r-rank.other{background:#222;color:#666}
-.r-name{flex:1;font-size:14px;font-weight:700}
-.r-bwrap{width:80px}.r-bar{height:5px;background:#2a2a2a;border-radius:3px}
-.r-bfill{height:100%;border-radius:3px;background:#e74c3c}
-.r-votes{font-size:18px;font-weight:900}.r-votes.first{color:#e74c3c}
-.elim-banner{padding:16px;border-radius:14px;text-align:center;font-size:16px;font-weight:800;margin-top:8px}
-.elim-banner.eliminated{background:rgba(231,76,60,.12);border:2px solid #e74c3c;color:#e74c3c}
-.elim-banner.tie{background:rgba(243,156,18,.1);border:2px solid #f39c12;color:#f39c12}
-#nightOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:999;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px}
-.nr-icon{font-size:72px;margin-bottom:20px}
-.nr-msg{font-size:19px;font-weight:800;line-height:1.8;color:#fff}
-.nr-btn{margin-top:28px;padding:14px 36px;background:#fff;color:#111;border:none;border-radius:20px;font-size:15px;font-weight:800;cursor:pointer;letter-spacing:1px}
-#policeOverlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.95);z-index:1000;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px}
-.po-icon{font-size:64px;margin-bottom:16px}
-.po-title{font-size:15px;color:#f39c12;font-weight:800;margin-bottom:12px;letter-spacing:2px}
-.po-msg{font-size:22px;font-weight:900;line-height:1.6}
-.po-timer{font-size:13px;color:#555;margin-top:16px}
-#winScreen{display:none;text-align:center;padding:30px;width:100%;max-width:400px}
-.win-icon{font-size:80px;margin-bottom:20px}
-.win-title{font-size:30px;font-weight:900;margin-bottom:12px}
-.win-title.citizen{color:#3498db}.win-title.mafia{color:#e74c3c}
-.win-msg{font-size:15px;color:#aaa;line-height:1.6}
-#elimScreen{display:none;text-align:center;padding:30px}
-.elim-icon{font-size:72px;margin-bottom:20px}
-.elim-title{font-size:28px;font-weight:800;color:#555;margin-bottom:12px}
-.elim-msg{font-size:15px;color:#444;line-height:1.6}
+@keyframes pulse{0%,80%,100%{opacity:.15}40%{opacity:1}}
+body.night{background:#07080a}
+body.night .wait-title{color:#8a909c}
+
+/* ── 결과 리스트 ── */
+.r-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.r-item:last-child{border-bottom:none}
+.r-rank{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--card2);color:var(--mute)}
+.r-item.top .r-rank{background:var(--red);color:#fff}
+.r-name{flex:none;width:42%;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.r-bar{flex:1;height:8px;background:var(--card2);border-radius:4px;overflow:hidden}
+.r-bar i{display:block;height:100%;border-radius:4px;background:#4b5563;transition:width .4s}
+.r-item.top .r-bar i{background:var(--red)}
+.r-votes{flex:none;width:38px;text-align:right;font-size:16px;font-weight:900}
+.r-item.top .r-votes{color:var(--red)}
+.empty{text-align:center;color:var(--mute);font-size:14px;padding:14px 0}
+.banner{margin-top:14px;padding:14px;border-radius:14px;text-align:center;font-size:16px;font-weight:800}
+.banner.elim{background:rgba(239,68,68,.12);border:2px solid var(--red);color:var(--red)}
+.banner.tie{background:rgba(245,158,11,.1);border:2px solid var(--amber);color:var(--amber)}
+.banner.none{background:var(--card2);border:2px solid var(--line);color:var(--sub)}
+.progress{height:10px;background:var(--card2);border-radius:5px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--red);border-radius:5px;transition:width .4s}
+
+/* ── 관전 화면 ── */
+.spec-banner{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:var(--radius);margin-bottom:12px;
+  background:linear-gradient(135deg,#2a1717,#1b1214);border:1px solid #4a2525}
+.spec-banner .i{font-size:30px}.spec-banner .t{font-weight:800;font-size:16px}.spec-banner .s{font-size:13px;color:#e3a3a3}
+.phase{display:flex;align-items:center;gap:14px}
+.phase .pi{flex:none;width:54px;height:54px;border-radius:16px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:28px}
+.phase .pl{font-size:19px;font-weight:900}
+.phase .pd{font-size:13px;color:var(--sub)}
+.phase-body{margin-top:16px}
+.steps{display:flex;gap:6px;margin-top:16px}
+.step{flex:1;text-align:center;padding:10px 4px;border-radius:12px;background:var(--card2);font-size:12px;font-weight:700;color:var(--mute);border:1px solid transparent}
+.step .si{display:block;font-size:20px;margin-bottom:2px;filter:grayscale(1);opacity:.5}
+.step.done{color:var(--sub)}.step.done .si{filter:none;opacity:.8}
+.step.now{color:var(--text);border-color:var(--sub);background:#262b36}.step.now .si{filter:none;opacity:1}
+.night-lines{display:flex;flex-direction:column;gap:10px}
+.night-lines div{padding:12px 14px;border-radius:12px;background:var(--card2);font-size:15px}
+.roster{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+@media(min-width:420px){.roster{grid-template-columns:repeat(5,1fr)}}
+.r-chip{padding:8px 4px;border-radius:12px;background:var(--card2);text-align:center;border:1px solid var(--line)}
+.r-chip .n{font-size:11px;color:var(--mute);font-weight:700}
+.r-chip .nm{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-chip .rl{font-size:10px;font-weight:800;margin-top:2px}
+.r-chip.dead{background:transparent;border-style:dashed;opacity:.65}
+.r-chip.dead .nm{text-decoration:line-through;color:var(--sub)}
+.r-chip.me{border-color:var(--sub)}
+.legend{font-size:12px;color:var(--mute);margin-top:10px}
+.timeline{list-style:none;position:relative}
+.timeline li{position:relative;padding:0 0 14px 22px}
+.timeline li:last-child{padding-bottom:0}
+.timeline li::before{content:'';position:absolute;left:5px;top:8px;bottom:-6px;width:2px;background:var(--line)}
+.timeline li:last-child::before{display:none}
+.timeline li::after{content:'';position:absolute;left:0;top:5px;width:12px;height:12px;border-radius:50%;background:var(--card2);border:2px solid var(--sub)}
+.timeline li.day::after{border-color:var(--amber)}.timeline li.night::after{border-color:var(--purple)}
+.timeline .tt{font-size:12px;font-weight:800;color:var(--mute)}
+.timeline .tx{font-size:14px;margin-top:2px}
+
+/* ── 오버레이 ── */
+.overlay{display:none;position:fixed;inset:0;z-index:999;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:30px;background:rgba(5,6,8,.96)}
+.ov-icon{font-size:72px;line-height:1;margin-bottom:20px}
+.ov-msg{font-size:18px;font-weight:700;line-height:1.7;max-width:380px}
+.ov-msg strong{font-weight:900}
+.ov-title{font-size:14px;color:var(--amber);font-weight:800;margin-bottom:14px;letter-spacing:1px}
+.ov-timer{font-size:13px;color:var(--mute);margin-top:18px}
+#nightOverlay .btn{max-width:280px;margin-top:28px}
+
+/* ── 승리 ── */
+.win-icon{font-size:84px;line-height:1;margin-bottom:16px}
+.win-title{font-size:34px;font-weight:900}
+.win-title.citizen{color:var(--blue)}.win-title.mafia{color:var(--red)}
+.win-msg{font-size:15px;color:var(--sub);margin:8px 0 24px}
+#winScreen .card{width:100%;text-align:left}
 </style>
 </head>
 <body>
 
-<div id="loginScreen">
-  <div class="game-logo">🎭</div>
-  <div class="game-title">MAFIA</div>
-  <div class="game-sub">번호와 비밀번호를 입력하세요</div>
-  <div class="inp-group"><label>내 번호</label><input type="number" id="inNum" placeholder="번호 입력" min="1" max="40"></div>
-  <div class="inp-group"><label>비밀번호</label><input type="password" id="inPw" placeholder="비밀번호 입력"></div>
-  <button class="btn-login" id="loginBtn">입장하기</button>
-  <div class="err" id="loginErr"></div>
-</div>
-
-<div id="roleScreen">
-  <div class="role-header" id="roleGreeting"></div>
-  <div class="role-card" id="roleCard">
-    <div class="role-icon" id="roleIcon"></div>
-    <div class="role-name" id="roleName"></div>
-    <div class="role-desc" id="roleDesc"></div>
-    <div class="role-tip"  id="roleTip"></div>
+<header id="topbar" class="hidden">
+  <div class="tb-logo">MAFIA</div>
+  <div class="tb-phase" id="tbPhase"></div>
+  <div class="tb-me" id="tbMe" title="꾹 누르면 내 역할이 보여요"></div>
+  <div class="tb-menu-wrap">
+    <button type="button" class="tb-menu-btn" id="tbMenuBtn" aria-label="메뉴">⋯</button>
+    <div class="tb-menu hidden" id="tbMenu">
+      <button type="button" id="btnLogout">🚪 로그아웃</button>
+    </div>
   </div>
-  <button class="btn-confirm" id="confirmBtn">✅ 확인했습니다!</button>
-</div>
+</header>
 
-<div id="blackScreen">
-  <div class="black-icon">🌙</div>
-  <div class="black-msg">선생님의 안내를 기다리세요</div>
-  <div class="black-sub"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
-</div>
+<div id="timerBar" class="hidden"></div>
+<div id="rolePeekPanel" class="hidden"></div>
 
-<div id="voteScreen">
-  <div class="vote-title">🗳️ 투표 시간!</div>
-  <div class="vote-desc">탈락시킬 학생을 선택하세요</div>
+<!-- 로그인 -->
+<section id="loginScreen" class="screen center">
+  <div class="logo">🎭</div>
+  <h1>MAFIA</h1>
+  <p class="lead">내 번호와 비밀번호로 입장하세요</p>
+  <div class="login-form">
+    <div class="field"><label for="inNum">내 번호</label><input type="number" inputmode="numeric" id="inNum" placeholder="예: 12" min="1" max="40"></div>
+    <div class="field"><label for="inPw">비밀번호</label><input type="password" id="inPw" placeholder="비밀번호"></div>
+    <button class="btn" id="loginBtn">입장하기</button>
+    <div class="err" id="loginErr"></div>
+  </div>
+</section>
+
+<!-- 역할 확인 -->
+<section id="roleScreen" class="screen center">
+  <div class="role-greet" id="roleGreeting"></div>
+  <div class="role-card" id="roleCard">
+    <div class="ri" id="roleIcon"></div>
+    <div class="rn" id="roleName"></div>
+    <div class="rd" id="roleDesc"></div>
+    <div class="rt" id="roleTip"></div>
+    <div class="role-team hidden" id="roleTeam"></div>
+  </div>
+  <button class="btn" id="confirmBtn">확인했어요</button>
+  <p class="wait-sub" style="margin-top:12px">🤫 친구에게 화면을 보여주지 마세요</p>
+</section>
+
+<!-- 대기 -->
+<section id="blackScreen" class="screen center">
+  <div class="wait-ico" id="waitIcon">🕯️</div>
+  <div class="wait-title" id="waitTitle">선생님의 안내를 기다리세요</div>
+  <div class="wait-sub" id="waitSub"></div>
+  <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+</section>
+
+<!-- 낮 투표 -->
+<section id="voteScreen" class="screen">
+  <div class="head"><h2 id="voteTitle">☀️ 낮 투표</h2><p id="voteDesc">마피아로 의심되는 친구를 한 명 골라 주세요 · 꾹 누르면 메모</p></div>
   <div class="s-grid" id="dayGrid"></div>
-  <div id="voteAction"><button class="btn-vote" id="voteBtn" disabled>투표하기</button></div>
-</div>
+  <div class="abstain-wrap" id="abstainWrap">
+    <button type="button" class="btn ghost abstain-btn" id="btnAbstain">🙋 기권하기</button>
+  </div>
+  <div class="action-bar"><div>
+    <div class="hint" id="voteHint">친구를 눌러 선택하세요</div>
+    <div id="voteAction"></div>
+  </div></div>
+</section>
 
-<div id="nightScreen">
-  <div class="night-title" id="nightTitle"></div>
-  <div class="night-desc"  id="nightDesc"></div>
+<!-- 밤 행동 -->
+<section id="nightScreen" class="screen">
+  <div class="head"><h2 id="nightTitle"></h2><p id="nightDesc"></p></div>
+  <div class="card talk-card hidden" id="mafiaTalkBox"></div>
   <div class="s-grid" id="nightGrid"></div>
-  <div id="nightAction"></div>
-</div>
+  <div class="action-bar"><div>
+    <div id="mafiaReasonWrap" class="hidden"></div>
+    <div class="hint" id="nightHint"></div>
+    <div id="nightAction"></div>
+  </div></div>
+</section>
 
-<div id="resultScreen">
-  <div class="result-title">🏆 투표 결과</div>
-  <div class="result-sub" id="resultRound"></div>
-  <div class="chart-wrap"><canvas id="resultChart"></canvas></div>
-  <div id="resultList"></div>
-  <div id="resultBanner"></div>
-</div>
+<!-- 투표 결과 -->
+<section id="resultScreen" class="screen">
+  <div class="head"><h2>📊 투표 결과</h2><p id="resultRound"></p></div>
+  <div class="card">
+    <div id="resultList"></div>
+    <div id="resultBanner"></div>
+  </div>
+</section>
 
-<div id="nightOverlay">
-  <div class="nr-icon" id="nrIcon"></div>
-  <div class="nr-msg"  id="nrMsg"></div>
-  <button class="nr-btn" id="nrCloseBtn">✅ 확인했습니다</button>
-</div>
+<!-- 관전 (탈락자) -->
+<section id="specScreen" class="screen">
+  <div class="spec-banner">
+    <div class="i">👻</div>
+    <div><div class="t">관전 중이에요</div><div class="s">게임 상황은 볼 수 있지만, 살아 있는 친구에게 알려 주면 안 돼요 🤫</div></div>
+  </div>
+  <div class="card" id="specPhase"></div>
+  <div class="card">
+    <div class="sec-title"><span>👥 생존 현황</span><span class="cnt" id="specCount"></span></div>
+    <div class="roster" id="specRoster"></div>
+    <div class="legend">탈락한 친구의 역할만 공개돼요</div>
+  </div>
+  <div class="card">
+    <div class="sec-title"><span>📜 지난 기록</span></div>
+    <ul class="timeline" id="specLog"></ul>
+  </div>
+</section>
 
-<div id="policeOverlay">
-  <div class="po-icon"  id="poIcon"></div>
-  <div class="po-title">🔍 나만 보는 조사 결과</div>
-  <div class="po-msg"   id="poMsg"></div>
-  <div class="po-timer" id="poTimer">5초 후 사라집니다</div>
-</div>
-
-<div id="winScreen">
-  <div class="win-icon"  id="winIcon"></div>
+<!-- 승리 -->
+<section id="winScreen" class="screen center">
+  <div class="win-icon" id="winIcon"></div>
   <div class="win-title" id="winTitle"></div>
-  <div class="win-msg"   id="winMsg"></div>
+  <div class="win-msg" id="winMsg"></div>
+  <div class="card">
+    <div class="sec-title"><span>🎭 모두의 역할</span></div>
+    <div class="roster" id="winRoster"></div>
+  </div>
+  <div class="card" id="winHistoryCard">
+    <div class="sec-title"><span>📜 게임 기록 & 투표 회고</span></div>
+    <ul class="timeline" id="winHistory"></ul>
+  </div>
+</section>
+
+<!-- F-14 추리 메모 하단 시트 -->
+<div id="memoSheet" class="memo-sheet">
+  <div class="memo-card">
+    <div class="memo-head">
+      <div class="t" id="memoTargetTitle">추리 메모</div>
+      <div class="s">내 기기에만 저장돼요</div>
+    </div>
+    <div class="memo-actions">
+      <button type="button" class="memo-btn suspect" data-memo="suspect">🤔 의심</button>
+      <button type="button" class="memo-btn trust" data-memo="trust">👍 믿음</button>
+      <button type="button" class="memo-btn clear" data-memo="clear">🗑️ 지우기</button>
+    </div>
+    <button type="button" class="btn ghost" id="btnMemoClose" style="height:46px;font-size:14px">닫기</button>
+  </div>
 </div>
 
-<div id="elimScreen">
-  <div class="elim-icon">💀</div>
-  <div class="elim-title">탈락했습니다</div>
-  <div class="elim-msg">선생님의 안내에 따라<br>조용히 지켜봐 주세요 👀</div>
+<div id="nightOverlay" class="overlay">
+  <div class="ov-icon" id="nrIcon"></div>
+  <div class="ov-msg" id="nrMsg"></div>
+  <button class="btn light" id="nrCloseBtn">확인했어요</button>
+</div>
+
+<div id="policeOverlay" class="overlay">
+  <div class="ov-icon" id="poIcon"></div>
+  <div class="ov-title">🔍 나만 보는 조사 결과</div>
+  <div class="ov-msg" id="poMsg"></div>
+  <div class="ov-timer" id="poTimer">5초 후 사라집니다</div>
 </div>
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { getDatabase, ref, onValue, get, update } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
+import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js';
+import { getDatabase, ref, onValue, get, set, update, remove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js';
 
 // ★ Firebase 설정 (본인 설정으로 교체)
 const firebaseConfig = {
@@ -198,421 +428,1204 @@ const firebaseConfig = {
   appId: "1:516118446900:web:864350c44cf60732721b61"
 };
 
-const app = initializeApp(firebaseConfig);
-const db  = getDatabase(app);
+const app  = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db   = getDatabase(app);
 
-let me            = null;
-let gameState     = null;
-let students      = {};
-let selectedDay   = null;
-let selectedNight = null;
-let chartInst     = null;
-let lastStatus    = '';
-let nightShown    = false;
-let policeTimer   = null;
+const LOGIN_KEY        = 'mafiaLogin';
+const POLICE_NOTES_KEY = 'mafiaPoliceNotes';
+const MEMO_KEY         = 'mafiaMemo';
+const MAFIA_REASONS    = ['경찰 같아', '의사 같아', '우리를 의심해', '말을 잘해', '그냥'];
+
+let me                = null;
+let myPrivateRole     = {};
+let myDayVote         = null;
+let gameState         = null;
+let students          = {}; // publicStudents만 보관 (생존자 역할 없음)
+let mafiaChannelData  = {};
+let policeResultsData = {};
+let selectedDay       = null;
+let editingVote       = false;
+let dayGridLocked     = false;
+let lastCandidatesKey = '';
+let selectedNight     = null;
+let mafiaReasonOpen   = false;
+let lastStatus        = '';
+let nightShown        = false;
+let policeTimer       = null;
+let pendingPoliceReq  = null; // { day, target }
+let serverTimeOffset  = 0;
+let timerInterval     = null;
+let baseUnsubs        = [];
+let unsubMafia        = null;
+let unsubPolice       = null;
+let policeNotes       = [];
+let memoMap           = {};
+let memoTargetNum     = '';
+let suppressNextClickUntil = 0;
+
+try { policeNotes = JSON.parse(localStorage.getItem(POLICE_NOTES_KEY) || '[]'); } catch { policeNotes = []; }
+try { memoMap = JSON.parse(localStorage.getItem(MEMO_KEY) || '{}') || {}; } catch { memoMap = {}; }
+
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const isAlive = s => s && s.alive !== false && s.alive !== 'false';
+const roleChip = (role, big) => role ? `<span class="chip c-${esc(role)}"${big?' style="font-size:13px"':''}>${esc(role)}</span>` : '';
+const nameOf = num => { const s = students[String(num)]; return s ? s.name : '?'; };
+
+function savePoliceNotes() { try { localStorage.setItem(POLICE_NOTES_KEY, JSON.stringify(policeNotes)); } catch {} }
+function clearPoliceNotes() {
+  policeNotes = [];
+  savePoliceNotes();
+}
+function saveMemoMap() { try { localStorage.setItem(MEMO_KEY, JSON.stringify(memoMap)); } catch {} }
+function clearMemoMap() {
+  memoMap = {};
+  saveMemoMap();
+}
+
+function upsertPoliceNote(note) {
+  if (!note || !note.target || !note.result) return false;
+  const key = `${note.day}-${note.target}`;
+  const item = {
+    key,
+    day: Number(note.day || 1),
+    target: String(note.target),
+    name: note.name || nameOf(note.target),
+    result: note.result === '마피아' ? '마피아' : '시민'
+  };
+  const idx = policeNotes.findIndex(n => n.key === key);
+  if (idx >= 0) {
+    if (policeNotes[idx].result === item.result && policeNotes[idx].name === item.name) return false;
+    policeNotes[idx] = item;
+  } else {
+    policeNotes.push(item);
+    policeNotes.sort((a, b) => a.day - b.day);
+  }
+  savePoliceNotes();
+  return true;
+}
+
+function latestPoliceResultFor(num) {
+  const target = String(num);
+  for (let i = policeNotes.length - 1; i >= 0; i--) {
+    if (String(policeNotes[i].target) === target) return policeNotes[i].result;
+  }
+  return '';
+}
 
 // ── 화면 전환 ──
-const SCREENS = ['loginScreen','roleScreen','blackScreen','voteScreen','nightScreen','resultScreen','winScreen','elimScreen'];
+const SCREENS = ['loginScreen','roleScreen','blackScreen','voteScreen','nightScreen','resultScreen','specScreen','winScreen'];
 function showScreen(id) {
-  SCREENS.forEach(s => { document.getElementById(s).style.display = 'none'; });
-  const el = document.getElementById(id);
-  el.style.display = ['loginScreen','roleScreen','winScreen','elimScreen'].includes(id) ? 'flex' : 'block';
+  SCREENS.forEach(s => { $(s).style.display = 'none'; });
+  const el = $(id);
+  el.style.display = el.classList.contains('center') ? 'flex' : 'block';
+  document.body.classList.toggle('night', id === 'blackScreen' && String(gameState?.status||'').startsWith('night'));
+  if (id !== 'nightScreen') hideMafiaUI();
+}
+function setWait(icon, title, sub='') {
+  $('waitIcon').textContent  = icon;
+  $('waitTitle').textContent = title;
+  $('waitSub').textContent   = sub;
+  showScreen('blackScreen');
+}
+function hideMafiaUI() {
+  $('mafiaTalkBox').classList.add('hidden');
+  $('mafiaTalkBox').innerHTML = '';
+  $('mafiaReasonWrap').classList.add('hidden');
+  $('mafiaReasonWrap').innerHTML = '';
+  mafiaReasonOpen = false;
 }
 
-// ── 로그인 ──
-async function doLogin() {
-  const num = document.getElementById('inNum').value.trim();
-  const pw  = document.getElementById('inPw').value.trim();
-  if (!num || !pw) { document.getElementById('loginErr').textContent = '번호와 비밀번호를 입력하세요.'; return; }
-  const btn = document.getElementById('loginBtn');
-  btn.disabled = true; btn.textContent = '확인 중...';
-  document.getElementById('loginErr').textContent = '';
-  try {
-    const snap = await get(ref(db, `students/${num}`));
-    if (!snap.exists()) throw new Error('존재하지 않는 번호입니다.');
-    const s = snap.val();
-    if (String(s.password).trim() !== String(pw).trim()) throw new Error('비밀번호가 틀렸습니다.');
-    me = { number: String(num), name: s.name, role: s.role||'', alive: s.alive!==false, roleChecked: s.roleChecked===true };
-    startListening();
-  } catch(e) {
-    document.getElementById('loginErr').textContent = e.message;
-    btn.disabled = false; btn.textContent = '입장하기';
+// ── 단계 정보 ──
+const PHASE = {
+  waiting:      { icon:'🕯️', label:'대기 중',        desc:'선생님이 다음 단계를 준비하고 있어요' },
+  role_assigned:{ icon:'🎴', label:'역할 확인',      desc:'모두 자기 역할을 확인하고 있어요' },
+  voting:       { icon:'☀️', label:'낮 투표',        desc:'살아 있는 친구들이 투표하고 있어요' },
+  result:       { icon:'📊', label:'투표 결과',      desc:'낮 투표 결과가 나왔어요' },
+  night_doctor: { icon:'🏥', label:'밤 · 의사 차례',  desc:'의사가 지킬 사람을 고르고 있어요' },
+  night_mafia:  { icon:'🔪', label:'밤 · 마피아 차례',desc:'마피아가 노릴 사람을 고르고 있어요' },
+  night_police: { icon:'🚔', label:'밤 · 경찰 차례',  desc:'경찰이 조사할 사람을 고르고 있어요' },
+  night_result: { icon:'🌅', label:'밤 결과',        desc:'지난밤에 일어난 일이에요' },
+  win:          { icon:'🏁', label:'게임 종료',      desc:'' }
+};
+function dayLabel(status) {
+  const r = Number(gameState?.round || 1);
+  if (status === 'voting') return `${r}일차`;
+  if (status === 'result' || status.startsWith('night')) return `${Math.max(1, r-1)}일차`;
+  return '';
+}
+
+// ── F-07 토론 타이머 ──
+function formatTimer(remainMs) {
+  if (remainMs <= -3000) return { show: false, text: '', urgent: false };
+  if (remainMs <= 0)     return { show: true, text: '⏱️ 시간 종료', urgent: true };
+  const sec = Math.ceil(remainMs / 1000);
+  const mm = Math.floor(sec / 60);
+  const ss = String(sec % 60).padStart(2, '0');
+  return { show: true, text: `⏱️ 토론 남은 시간 ${mm}:${ss}`, urgent: remainMs <= 10000 };
+}
+function renderTimerBar() {
+  const bar = $('timerBar');
+  if (!me || !bar) return;
+  const end = Number(gameState?.timerEnd || 0);
+  if (!end) { bar.classList.add('hidden'); return; }
+  const info = formatTimer(end - (Date.now() + serverTimeOffset));
+  if (!info.show) { bar.classList.add('hidden'); return; }
+  bar.textContent = info.text;
+  bar.classList.toggle('urgent', info.urgent);
+  bar.classList.remove('hidden');
+}
+
+// ── F-09 마피아 팀원 HTML (마피아 전용) ──
+function mafiaTeamMembers() {
+  if (!me || me.role !== '마피아') return [];
+  const team = myPrivateRole?.mafiaTeam || {};
+  return Object.entries(team)
+    .filter(([num]) => String(num) !== String(me.number))
+    .map(([num, nm]) => ({
+      number: String(num),
+      name: students[String(num)]?.name || nm || '?',
+      alive: students[String(num)] ? isAlive(students[String(num)]) : true
+    }))
+    .sort((a, b) => Number(a.number) - Number(b.number));
+}
+function mafiaTeamInlineHTML() {
+  if (!me || me.role !== '마피아') return '';
+  const mates = mafiaTeamMembers();
+  if (!mates.length) return '혼자 활동하는 마피아예요';
+  return mates.map(m => `<span class="${m.alive ? '' : 'peek-dead'}">${esc(m.number)}번 ${esc(m.name)}</span>`).join(', ');
+}
+
+// ── 상단 바 + 내 역할 보기 (F-08, F-09) ──
+function renderTopbar() {
+  if (!me) return;
+  const status = gameState?.status || 'waiting';
+  const p = PHASE[status] || PHASE.waiting;
+  const d = dayLabel(status);
+  $('tbPhase').innerHTML = `${d ? esc(d)+' · ' : ''}<b>${p.icon} ${esc(p.label)}</b>`;
+  const tb = $('tbMe');
+  if (!tb.classList.contains('peek')) {
+    tb.innerHTML = `${esc(me.number)}번 ${esc(me.name)} <span class="lock">${me.alive ? '🔒' : '👻'}</span>`;
+  }
+  tb.classList.toggle('dead', !me.alive);
+}
+
+function peekOn(e) {
+  e.preventDefault();
+  if (!me || !me.role) return;
+  $('tbMenu').classList.add('hidden');
+  const tb = $('tbMe');
+  tb.classList.add('peek');
+  tb.innerHTML = `${(ROLE_INFO[me.role]||{}).icon||''} ${roleChip(me.role)}`;
+
+  const parts = [`<div class="peek-head"><span>${(ROLE_INFO[me.role]||{}).icon||''}</span>${roleChip(me.role, true)}</div>`];
+  if (me.role === '마피아') {
+    parts.push(`<div class="peek-sec"><div class="peek-sec-title">🔪 마피아 팀원</div><div>팀원: ${mafiaTeamInlineHTML()}</div></div>`);
+  }
+  if (me.role === '경찰') {
+    const notesHTML = policeNotes.length
+      ? policeNotes.map(n => `<div class="peek-note"><span>${esc(n.day)}일차 · ${esc(n.target)}번 ${esc(n.name)}</span><span class="chip c-${esc(n.result)}">${esc(n.result)}</span></div>`).join('')
+      : '<div style="color:var(--mute)">아직 조사 기록이 없어요</div>';
+    parts.push(`<div class="peek-sec"><div class="peek-sec-title">🔍 수사 수첩</div>${notesHTML}</div>`);
+  }
+  $('rolePeekPanel').innerHTML = parts.join('');
+  $('rolePeekPanel').classList.remove('hidden');
+}
+function peekOff() {
+  $('tbMe').classList.remove('peek');
+  $('rolePeekPanel').classList.add('hidden');
+  if (me) renderTopbar();
+}
+$('tbMe').addEventListener('pointerdown', peekOn);
+['pointerup','pointerleave','pointercancel'].forEach(ev => $('tbMe').addEventListener(ev, peekOff));
+
+// 상단 바 메뉴 (로그아웃)
+$('tbMenuBtn').addEventListener('click', e => {
+  e.stopPropagation();
+  $('tbMenu').classList.toggle('hidden');
+});
+document.addEventListener('click', e => {
+  if (!e.target.closest('.tb-menu-wrap')) $('tbMenu').classList.add('hidden');
+});
+
+// ── 구독 관리 ──
+function clearRoleListeners() {
+  if (unsubMafia)  { try { unsubMafia(); } catch {} unsubMafia = null; }
+  if (unsubPolice) { try { unsubPolice(); } catch {} unsubPolice = null; }
+  mafiaChannelData = {};
+  policeResultsData = {};
+}
+function clearListeners() {
+  baseUnsubs.forEach(fn => { try { fn(); } catch {} });
+  baseUnsubs = [];
+  clearRoleListeners();
+  if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+  if (policeTimer)   { clearInterval(policeTimer); policeTimer = null; }
+}
+
+function syncRoleListeners() {
+  if (!me) { clearRoleListeners(); return; }
+
+  // 마피아 전용 채널: 살아있는 마피아만 구독
+  const shouldMafia = me.role === '마피아' && me.alive;
+  if (shouldMafia && !unsubMafia) {
+    unsubMafia = onValue(ref(db, 'mafiaChannel'), snap => {
+      mafiaChannelData = snap.val() || {};
+      if (gameState?.status === 'night_mafia' && me?.role === '마피아' && me?.alive) {
+        renderMafiaTalkBox();
+        updateMafiaGridVoteTags();
+        updateMafiaActionIfVoted();
+      }
+    });
+  } else if (!shouldMafia && unsubMafia) {
+    try { unsubMafia(); } catch {}
+    unsubMafia = null;
+    mafiaChannelData = {};
+    hideMafiaUI();
+  }
+
+  // 경찰 전용 채널: 경찰만 구독
+  const shouldPolice = me.role === '경찰';
+  if (shouldPolice && !unsubPolice) {
+    unsubPolice = onValue(ref(db, 'policeChannel/results'), snap => {
+      policeResultsData = snap.val() || {};
+      onPoliceResults();
+    });
+  } else if (!shouldPolice && unsubPolice) {
+    try { unsubPolice(); } catch {}
+    unsubPolice = null;
+    policeResultsData = {};
   }
 }
-document.getElementById('loginBtn').addEventListener('click', doLogin);
-document.getElementById('inPw').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
-document.getElementById('inNum').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
 
-// ── Firebase 구독 ──
-async function startListening() {
-  // students 먼저 로드 후 game 구독
-  const snapS = await get(ref(db, 'students'));
-  students = snapS.val() || {};
-  syncMe();
+// ── 로그인 / 자동 로그인 (F-06 + S-01) / 로그아웃 ──
+async function doLogin(numArg, pwArg, isAuto = false) {
+  const num = String(numArg ?? $('inNum').value).trim();
+  const pw  = String(pwArg ?? $('inPw').value).trim();
+  if (!num || !pw) {
+    if (!isAuto) $('loginErr').textContent = '번호와 비밀번호를 입력하세요.';
+    return;
+  }
+  const btn = $('loginBtn');
+  btn.disabled = true;
+  btn.textContent = isAuto ? '자동 로그인 중...' : '확인 중...';
+  $('loginErr').textContent = '';
 
-  onValue(ref(db, 'students'), snap => {
+  try {
+    const user = auth.currentUser || (await signInAnonymously(auth)).user;
+    await set(ref(db, `sessions/${user.uid}`), {
+      number: num,
+      password: pw,
+      loggedInAt: Date.now()
+    });
+    const pubSnap = await get(ref(db, `publicStudents/${num}`));
+    if (!pubSnap.exists()) {
+      await remove(ref(db, `sessions/${user.uid}`)).catch(() => {});
+      throw new Error('등록되지 않은 번호입니다.');
+    }
+    const s = pubSnap.val();
+    try { localStorage.setItem(LOGIN_KEY, JSON.stringify({ number: num, password: pw })); } catch {}
+    me = {
+      number: num,
+      name: s.name || '',
+      role: '',
+      alive: isAlive(s),
+      roleChecked: s.roleChecked === true
+    };
+    myPrivateRole = {};
+    myDayVote = null;
+    lastStatus = '';
+    $('topbar').classList.remove('hidden');
+    startListening();
+  } catch (e) {
+    if (isAuto) {
+      try { localStorage.removeItem(LOGIN_KEY); } catch {}
+      $('loginErr').textContent = '';
+    } else {
+      const code = String(e?.code || e?.message || '');
+      $('loginErr').textContent = (code.includes('PERMISSION_DENIED') || code.toLowerCase().includes('permission'))
+        ? '번호 또는 비밀번호가 틀렸습니다.'
+        : (e?.message || '로그인에 실패했습니다.');
+    }
+    btn.disabled = false;
+    btn.textContent = '입장하기';
+  }
+}
+
+async function doLogout() {
+  $('tbMenu').classList.add('hidden');
+  if (!confirm('로그아웃할까요?')) return;
+  try { localStorage.removeItem(LOGIN_KEY); } catch {}
+  clearListeners();
+  $('policeOverlay').style.display = 'none';
+  $('nightOverlay').style.display = 'none';
+  $('memoSheet').classList.remove('open');
+  $('rolePeekPanel').classList.add('hidden');
+  $('timerBar').classList.add('hidden');
+  $('topbar').classList.add('hidden');
+  clearMemoMap();
+  if (auth.currentUser) {
+    await remove(ref(db, `sessions/${auth.currentUser.uid}`)).catch(() => {});
+  }
+  me = null;
+  myPrivateRole = {};
+  myDayVote = null;
+  editingVote = false;
+  lastCandidatesKey = '';
+  lastStatus = '';
+  nightShown = false;
+  pendingPoliceReq = null;
+  $('inPw').value = '';
+  $('loginBtn').disabled = false;
+  $('loginBtn').textContent = '입장하기';
+  $('loginErr').textContent = '';
+  showScreen('loginScreen');
+}
+
+$('loginBtn').addEventListener('click', () => doLogin());
+$('inPw').addEventListener('keydown', e => { if (e.key==='Enter') doLogin(); });
+$('inNum').addEventListener('keydown', e => { if (e.key==='Enter') $('inPw').focus(); });
+$('btnLogout').addEventListener('click', doLogout);
+
+// ── Firebase 공통 구독 ──
+function startListening() {
+  clearListeners();
+
+  baseUnsubs.push(onValue(ref(db, '.info/serverTimeOffset'), snap => {
+    serverTimeOffset = Number(snap.val() || 0);
+    renderTimerBar();
+  }));
+
+  baseUnsubs.push(onValue(ref(db, 'publicStudents'), snap => {
     students = snap.val() || {};
     syncMe();
+    syncRoleListeners();
     if (gameState) onStateChange();
-  });
+  }));
 
-  onValue(ref(db, 'game'), snap => {
+  baseUnsubs.push(onValue(ref(db, `privateRoles/${me.number}`), snap => {
+    myPrivateRole = snap.val() || {};
+    syncMe();
+    syncRoleListeners();
+    if (gameState) onStateChange();
+  }));
+
+  baseUnsubs.push(onValue(ref(db, `dayVotes/${me.number}`), snap => {
+    myDayVote = snap.exists() ? snap.val() : null;
+    if (gameState?.status === 'voting') onStateChange();
+  }));
+
+  baseUnsubs.push(onValue(ref(db, 'game'), snap => {
     gameState = snap.val() || {};
+    renderTimerBar();
     onStateChange();
-  });
+  }));
+
+  timerInterval = setInterval(renderTimerBar, 250);
 }
 
 function syncMe() {
+  if (!me) return;
   const d = students[String(me.number)];
-  if (!d) return;
-  me.alive       = d.alive !== false && d.alive !== 'false';
-  me.role        = d.role !== undefined ? d.role : me.role;
-  me.roleChecked = d.roleChecked === true;
+  if (d) {
+    me.name        = d.name || me.name;
+    me.alive       = isAlive(d);
+    me.roleChecked = d.roleChecked === true;
+  }
+  const prRole = myPrivateRole?.role || '';
+  if (prRole) me.role = prRole;
+  else if (d?.revealedRole) me.role = d.revealedRole;
+  else me.role = '';
 }
 
 // ── 상태 변화 핸들러 ──
 function onStateChange() {
   if (!gameState || !me) return;
   syncMe();
+  syncRoleListeners();
   const status = gameState.status || 'waiting';
+  clearLocalOnReset(status);
+  renderTopbar();
+  renderTimerBar();
 
-  if (!me.alive && status !== 'win') { showScreen('elimScreen'); lastStatus = status; return; }
   if (status === 'win') { showWin(); lastStatus = status; return; }
+  if (!me.alive) { $('memoSheet').classList.remove('open'); renderSpectator(status); lastStatus = status; return; }
 
   if (status === 'waiting') {
     nightShown = false;
+    pendingPoliceReq = null;
+    lastCandidatesKey = '';
     resetDayVote();
-    showScreen('blackScreen');
+    setWait('🕯️', '선생님의 안내를 기다리세요', '곧 다음 단계가 시작돼요');
 
   } else if (status === 'role_assigned') {
-    if (!me.roleChecked) showRole();
-    else showScreen('blackScreen');
-
-  } else if (status === 'voting') {
-    if (lastStatus !== 'voting') { resetDayVote(); selectedDay = null; }
-    showScreen('voteScreen');
-    renderDayGrid();
-    if (gameState.votes && gameState.votes[me.number]) showVotedNotice();
-
-  } else if (status === 'result') {
-    if (lastStatus !== 'result') renderResult();
-    else updateBanner();
-
-  } else if (status === 'night_doctor') {
-    const myDataD = students[String(me.number)];
-    const rD      = myDataD ? myDataD.role  : me.role;
-    const aliveD  = myDataD ? myDataD.alive !== false && myDataD.alive !== 'false' : me.alive;
-    if (rD === '의사' && aliveD) renderNight('doctor');
-    else showScreen('blackScreen');
-
-  } else if (status === 'night_mafia') {
-    const myData = students[String(me.number)];
-    const r      = myData ? myData.role  : me.role;
-    const alive  = myData ? myData.alive !== false && myData.alive !== 'false' : me.alive;
-    if (r === '마피아' && alive) {
-      me.role = '마피아';
-      renderNight('mafia');
+    if (!me.role) {
+      setWait('🎴', '역할 정보를 불러오고 있어요', '잠시만 기다려 주세요');
+    } else if (!me.roleChecked) {
+      showRole();
     } else {
-      showScreen('blackScreen');
+      setWait('🎴', '친구들이 역할을 확인하고 있어요', '상단의 내 이름을 꾹 누르면 역할을 다시 볼 수 있어요');
     }
 
+  } else if (status === 'voting') {
+    const candidates = getCandidates();
+    const candKey = JSON.stringify(candidates);
+    if (lastStatus !== 'voting' || candKey !== lastCandidatesKey) {
+      resetDayVote();
+      lastCandidatesKey = candKey;
+    }
+    const isRevote = candidates.length > 0;
+    $('voteTitle').textContent = isRevote ? '🔁 동점자 재투표' : '☀️ 낮 투표';
+    $('voteDesc').textContent  = isRevote
+      ? '동점인 친구 중에서 한 명을 골라 주세요 · 꾹 누르면 메모'
+      : '마피아로 의심되는 친구를 한 명 골라 주세요 · 꾹 누르면 메모';
+
+    const hasVoted = !!myDayVote?.target;
+    const isLocked = hasVoted && !editingVote;
+    if (hasVoted && !editingVote) {
+      selectedDay = String(myDayVote.target);
+    }
+    showScreen('voteScreen');
+    renderDayGrid(isLocked, candidates);
+    if (isLocked) {
+      showVotedNotice();
+    } else {
+      renderDayVoteAction();
+    }
+
+  } else if (status === 'result') {
+    renderResult();
+
+  } else if (status === 'night_doctor') {
+    if (me.role === '의사') renderNight('doctor');
+    else nightWait();
+
+  } else if (status === 'night_mafia') {
+    if (me.role === '마피아') renderNight('mafia');
+    else nightWait();
+
   } else if (status === 'night_police') {
-    const myDataP = students[String(me.number)];
-    const rP      = myDataP ? myDataP.role  : me.role;
-    const aliveP  = myDataP ? myDataP.alive !== false && myDataP.alive !== 'false' : me.alive;
-    if (rP === '경찰' && aliveP) renderNight('police');
-    else showScreen('blackScreen');
+    if (me.role === '경찰') renderNight('police');
+    else nightWait();
 
   } else if (status === 'night_result') {
+    // 경찰 방금 조사 요청 중이면 결과 오버레이 먼저 표시되도록 대기
+    if (me.role === '경찰' && pendingPoliceReq) return;
     if (!nightShown) showNightResult();
-    else showScreen('blackScreen');
+    else setWait('🌅', '아침이 밝아 오고 있어요', '선생님의 안내를 기다리세요');
   }
 
   lastStatus = status;
 }
+function nightWait() {
+  if ($('policeOverlay').style.display === 'flex') return;
+  setWait('🌙', '밤이 되었어요', '고개를 숙이고 조용히 기다려 주세요');
+}
 
-// ── 역할 화면 ──
+// ── 역할 화면 (F-09) ──
 const ROLE_INFO = {
-  '마피아':{ cls:'mafia',   icon:'🔪', name:'마피아', desc:'당신은 마피아입니다. 시민들 몰래 협력하여 살아남으세요!', tip:'💡 낮: 시민인 척 행동하세요<br>🌙 밤: 팀원과 함께 제거할 사람을 투표하세요' },
-  '시민':  { cls:'citizen', icon:'😊', name:'시민',   desc:'당신은 시민입니다. 대화로 마피아를 찾아내세요!',         tip:'💡 낮: 의심스러운 사람을 찾아 투표하세요<br>🌙 밤: 눈을 감고 기다리세요' },
-  '의사':  { cls:'doctor',  icon:'🏥', name:'의사',   desc:'당신은 의사입니다. 매 밤 한 명을 마피아로부터 지킬 수 있어요!', tip:'🌙 밤: 살릴 사람을 한 명 선택하세요<br>💡 낮: 시민처럼 행동하세요' },
-  '경찰':  { cls:'police',  icon:'🚔', name:'경찰',   desc:'당신은 경찰입니다. 매 밤 한 명을 조사해 마피아인지 알 수 있어요!', tip:'🌙 밤: 조사할 사람을 한 명 선택하세요<br>💡 낮: 시민처럼 행동하세요' }
+  '마피아':{ color:'var(--red)',   icon:'🔪', desc:'시민들 몰래 협력해서 끝까지 살아남으세요!', tip:'☀️ 낮: 시민인 척 행동하세요<br>🌙 밤: 작전 회의 후 제거할 사람을 고르세요' },
+  '시민':  { color:'var(--blue)',  icon:'😊', desc:'대화로 마피아를 찾아내세요!',               tip:'☀️ 낮: 의심스러운 사람에게 투표하세요<br>🌙 밤: 고개를 숙이고 기다리세요' },
+  '의사':  { color:'var(--green)', icon:'🏥', desc:'매일 밤 한 명을 마피아로부터 지킬 수 있어요!', tip:'🌙 밤: 지킬 사람을 한 명 고르세요<br>☀️ 낮: 시민처럼 행동하세요' },
+  '경찰':  { color:'var(--amber)', icon:'🚔', desc:'매일 밤 한 명을 조사해 마피아인지 알 수 있어요!', tip:'🌙 밤: 조사할 사람을 한 명 고르세요<br>☀️ 낮: 상단 내 이름을 꾹 눌러 수사 수첩을 보세요' }
 };
 function showRole() {
-  const info = ROLE_INFO[me.role] || ROLE_INFO['시민'];
-  document.getElementById('roleGreeting').textContent = me.name + ' 학생의 역할은...';
-  document.getElementById('roleCard').className = 'role-card ' + info.cls;
-  document.getElementById('roleIcon').textContent = info.icon;
-  document.getElementById('roleName').textContent = info.name;
-  document.getElementById('roleDesc').textContent = info.desc;
-  document.getElementById('roleTip').innerHTML    = info.tip;
-  document.getElementById('confirmBtn').className = 'btn-confirm ' + info.cls;
+  const key  = ROLE_INFO[me.role] ? me.role : '시민';
+  const info = ROLE_INFO[key];
+  $('roleGreeting').textContent = `${me.name} 학생의 역할은...`;
+  $('roleCard').style.setProperty('--acc', info.color);
+  $('roleIcon').textContent = info.icon;
+  $('roleName').textContent = key;
+  $('roleDesc').textContent = info.desc;
+  $('roleTip').innerHTML    = info.tip;
+
+  const teamEl = $('roleTeam');
+  if (me.role === '마피아') {
+    teamEl.innerHTML = `<b>🔪 마피아 팀원</b>팀원: ${mafiaTeamInlineHTML()}`;
+    teamEl.classList.remove('hidden');
+  } else {
+    teamEl.innerHTML = '';
+    teamEl.classList.add('hidden');
+  }
+
+  $('confirmBtn').style.background = info.color;
   showScreen('roleScreen');
 }
-document.getElementById('confirmBtn').addEventListener('click', async () => {
-  await update(ref(db, `students/${me.number}`), { roleChecked: true });
+$('confirmBtn').addEventListener('click', async () => {
+  $('confirmBtn').disabled = true;
+  await set(ref(db, `publicStudents/${me.number}/roleChecked`), true);
   me.roleChecked = true;
-  showScreen('blackScreen');
+  $('confirmBtn').disabled = false;
+  setWait('🎴', '친구들이 역할을 확인하고 있어요', '상단의 내 이름을 꾹 누르면 역할을 다시 볼 수 있어요');
 });
 
-// ── 낮 투표 ──
+// ── 낮 투표 (F-10 투표 바꾸기·기권, F-11 동점자 재투표, F-14 추리 메모) ──
 function getAlive() {
-  return Object.values(students).filter(s => s.alive !== false && s.alive !== 'false').sort((a,b) => Number(a.number)-Number(b.number));
+  return Object.values(students).filter(isAlive).sort((a,b) => Number(a.number)-Number(b.number));
 }
-function renderDayGrid() {
-  const grid = document.getElementById('dayGrid');
+function getCandidates() {
+  return Array.isArray(gameState?.candidates) ? gameState.candidates.map(String) : [];
+}
+function memoBadgeHTML(num) {
+  const m = memoMap[String(num)];
+  if (m === 'suspect') return '<span class="memo-badge suspect" title="의심">🤔</span>';
+  if (m === 'trust')   return '<span class="memo-badge trust" title="믿음">👍</span>';
+  return '';
+}
+function openMemoSheet(num) {
+  if (!me || !me.alive || gameState?.status !== 'voting') return;
+  memoTargetNum = String(num);
+  $('memoTargetTitle').textContent = `${memoTargetNum}번 ${nameOf(memoTargetNum)} · 추리 메모`;
+  $('memoSheet').classList.add('open');
+}
+function closeMemoSheet() {
+  memoTargetNum = '';
+  $('memoSheet').classList.remove('open');
+}
+function bindMemoLongPress(btn, num) {
+  let lpTimer = null;
+  let sx = 0, sy = 0;
+  const cancel = () => { if (lpTimer) { clearTimeout(lpTimer); lpTimer = null; } };
+  btn.addEventListener('pointerdown', e => {
+    sx = e.clientX; sy = e.clientY;
+    cancel();
+    lpTimer = setTimeout(() => {
+      lpTimer = null;
+      suppressNextClickUntil = Date.now() + 450;
+      openMemoSheet(num);
+    }, 450);
+  });
+  btn.addEventListener('pointermove', e => {
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) cancel();
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev => btn.addEventListener(ev, cancel));
+  btn.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+function renderDayGrid(locked, candidates = []) {
+  dayGridLocked = !!locked;
+  const grid = $('dayGrid');
   grid.innerHTML = '';
-  getAlive().forEach(s => {
-    const isMe = String(s.number) === String(me.number);
+  grid.classList.toggle('locked', dayGridLocked);
+  const candSet = candidates.length > 0 ? new Set(candidates) : null;
+  const list = getAlive().filter(s => !candSet || candSet.has(String(s.number)));
+
+  list.forEach(s => {
+    const num  = String(s.number);
+    const isMe = num === String(me.number);
     const btn  = document.createElement('button');
-    btn.className = 's-btn' + (isMe ? ' me' : '');
-    btn.innerHTML = `<span class="snum">${s.number}번</span><span class="sname">${s.name}</span>`;
-    if (String(s.number) === String(selectedDay)) btn.classList.add('selected');
-    if (!isMe) btn.addEventListener('click', () => {
-      document.querySelectorAll('#dayGrid .s-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-      selectedDay = String(s.number);
-      document.getElementById('voteBtn').disabled = false;
-    });
+    btn.type = 'button';
+    btn.className = 's-btn';
+    btn.dataset.num = num;
+    btn.disabled = isMe;
+    btn.innerHTML = `${!isMe ? memoBadgeHTML(num) : ''}<span class="check">✔</span><span class="snum">${esc(num)}번</span><span class="sname">${esc(s.name)}</span>${isMe?'<span class="tag">나</span>':''}`;
+    if (num === String(selectedDay)) btn.classList.add('selected');
+    if (!isMe) {
+      bindMemoLongPress(btn, num);
+      btn.addEventListener('click', () => {
+        if (Date.now() < suppressNextClickUntil) return;
+        if (dayGridLocked) return;
+        grid.querySelectorAll('.s-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        $('btnAbstain').classList.remove('selected');
+        selectedDay = num;
+        renderDayVoteAction();
+      });
+    }
     grid.appendChild(btn);
   });
+
+  $('abstainWrap').classList.toggle('hidden', dayGridLocked);
+  $('btnAbstain').classList.toggle('selected', !dayGridLocked && selectedDay === 'abstain');
 }
+
+function renderDayVoteAction() {
+  if (selectedDay === 'abstain') {
+    $('voteHint').innerHTML = '<b>🙋 기권</b> 선택됨';
+  } else if (selectedDay) {
+    $('voteHint').innerHTML = `<b>${esc(selectedDay)}번 ${esc(nameOf(selectedDay))}</b> 선택됨`;
+  } else {
+    $('voteHint').textContent = editingVote ? '바꿀 친구나 기권을 선택하세요' : '친구를 눌러 선택하세요';
+  }
+  const btnText = selectedDay === 'abstain' ? '기권하기' : (editingVote ? '투표 바꾸기' : '투표하기');
+  $('voteAction').innerHTML = `<button type="button" class="btn" id="voteBtn"${selectedDay?'':' disabled'}>${btnText}</button>`;
+  $('voteBtn').addEventListener('click', submitDayVote);
+}
+
 function showVotedNotice() {
-  document.getElementById('voteAction').innerHTML = '<div class="voted-notice"><div class="v-icon">✅</div><div class="v-text">투표 완료! 결과를 기다리세요.</div></div>';
+  dayGridLocked = true;
+  $('dayGrid').classList.add('locked');
+  $('abstainWrap').classList.add('hidden');
+  const label = selectedDay === 'abstain'
+    ? '<b>기권</b>으로 투표했어요'
+    : (selectedDay ? `<b>${esc(selectedDay)}번 ${esc(nameOf(selectedDay))}</b>에게 투표했어요` : '');
+  $('voteHint').innerHTML = label;
+  $('voteAction').innerHTML = `<div class="done-wrap">
+    <div class="done-box"><div class="i">✅</div><div><div class="t">투표 완료!</div><div class="s">종료 전까지 바꿀 수 있어요</div></div></div>
+    <button type="button" class="btn ghost" id="btnChangeVote" style="height:48px;font-size:15px">🔄 투표 바꾸기</button>
+  </div>`;
+  $('btnChangeVote').addEventListener('click', () => {
+    editingVote = true;
+    selectedDay = myDayVote?.target ? String(myDayVote.target) : null;
+    renderDayGrid(false, getCandidates());
+    renderDayVoteAction();
+  });
 }
+
 function resetDayVote() {
   selectedDay = null;
-  document.getElementById('voteAction').innerHTML = '<button class="btn-vote" id="voteBtn" disabled>투표하기</button>';
-  document.getElementById('voteBtn').addEventListener('click', submitDayVote);
+  editingVote = false;
+  dayGridLocked = false;
+  $('abstainWrap').classList.remove('hidden');
+  $('btnAbstain').classList.remove('selected');
+  renderDayVoteAction();
 }
+
 async function submitDayVote() {
   if (!selectedDay) return;
-  document.getElementById('voteBtn').disabled = true;
-  await update(ref(db, `game/votes/${me.number}`), { target: selectedDay, time: Date.now() });
+  const vb = $('voteBtn');
+  if (vb) vb.disabled = true;
+  const payload = { target: selectedDay, time: Date.now() };
+  await set(ref(db, `dayVotes/${me.number}`), payload);
+  myDayVote = payload;
+  editingVote = false;
   showVotedNotice();
 }
-document.getElementById('voteBtn').addEventListener('click', submitDayVote);
+
+$('btnAbstain').addEventListener('click', () => {
+  if (dayGridLocked) return;
+  $('dayGrid').querySelectorAll('.s-btn').forEach(b => b.classList.remove('selected'));
+  $('btnAbstain').classList.add('selected');
+  selectedDay = 'abstain';
+  renderDayVoteAction();
+});
+
+$('memoSheet').addEventListener('click', e => {
+  if (e.target === $('memoSheet')) { closeMemoSheet(); return; }
+  const mb = e.target.closest('.memo-btn');
+  if (!mb || !memoTargetNum) return;
+  const kind = mb.dataset.memo;
+  if (kind === 'clear') delete memoMap[memoTargetNum];
+  else memoMap[memoTargetNum] = kind;
+  saveMemoMap();
+  closeMemoSheet();
+  if (gameState?.status === 'voting' && me?.alive) {
+    renderDayGrid(dayGridLocked, getCandidates());
+  }
+});
+$('btnMemoClose').addEventListener('click', closeMemoSheet);
+
+// ── F-13 마피아 작전 회의 로직 ──
+function groupMafiaTalk(talkObj, stuMap) {
+  const byTarget = {};
+  Object.entries(talkObj || {}).forEach(([authorNum, item]) => {
+    if (!item || !item.target) return;
+    const t = String(item.target);
+    if (!byTarget[t]) byTarget[t] = { target: t, entries: [], authorNums: [], up: 0, down: 0 };
+    const reactions = item.reactions || {};
+    let up = 0, down = 0;
+    Object.values(reactions).forEach(r => { if (r === 'up') up++; else if (r === 'down') down++; });
+    byTarget[t].authorNums.push(String(authorNum));
+    byTarget[t].entries.push({
+      authorNum: String(authorNum),
+      authorName: stuMap[String(authorNum)]?.name || '?',
+      reason: item.reason || '',
+      myReaction: me ? (reactions[String(me.number)] || '') : ''
+    });
+    byTarget[t].up += up;
+    byTarget[t].down += down;
+  });
+  return Object.values(byTarget).sort((a, b) => b.up - a.up || b.entries.length - a.entries.length || a.down - b.down);
+}
+
+function isMafiaConsensus() {
+  if (!me || me.role !== '마피아') return false;
+  const teamMap = myPrivateRole?.mafiaTeam || {};
+  const aliveMafias = Object.keys(teamMap).filter(num => students[num] && isAlive(students[num]));
+  if (!aliveMafias.length) return false;
+  const votes = mafiaChannelData?.votes || {};
+  const chosen = aliveMafias.map(num => votes[num]?.target ? String(votes[num].target) : '');
+  if (chosen.some(v => !v)) return false;
+  return new Set(chosen).size === 1;
+}
+
+function renderMafiaTalkBox() {
+  const box = $('mafiaTalkBox');
+  if (!me || me.role !== '마피아' || !me.alive || gameState?.status !== 'night_mafia') {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+  const groups = groupMafiaTalk(mafiaChannelData?.talk, students);
+  const cons = isMafiaConsensus();
+  const rowsHTML = groups.length
+    ? groups.map(g => {
+        const authors = g.entries.map(e => `${esc(e.authorNum)}번 ${esc(e.authorName)}${e.reason ? ` <span class="rs">(${esc(e.reason)})</span>` : ''}`).join(', ');
+        const myUp   = g.entries.some(e => e.myReaction === 'up');
+        const myDown = g.entries.some(e => e.myReaction === 'down');
+        const keyAuthors = esc(g.authorNums.join(','));
+        return `<div class="talk-row">
+          <div class="talk-text">${authors} → <span class="tg">${esc(g.target)}번 ${esc(nameOf(g.target))}</span></div>
+          <div class="talk-reacts">
+            <button type="button" class="rx-btn${myUp?' on-up':''}" data-rx="up" data-authors="${keyAuthors}">👍 ${g.up}</button>
+            <button type="button" class="rx-btn${myDown?' on-down':''}" data-rx="down" data-authors="${keyAuthors}">👎 ${g.down}</button>
+          </div>
+        </div>`;
+      }).join('')
+    : '<div class="talk-empty">친구를 누르고 "💬 이 사람 어때?"로 의견을 남겨 보세요</div>';
+
+  box.innerHTML = `<div class="sec-title" style="margin-bottom:8px">
+    <span>💬 작전 회의</span>
+    ${cons ? '<span class="consensus-badge">✅ 의견 일치</span>' : '<span class="cnt">누르기만으로 소통</span>'}
+  </div><div class="talk-list">${rowsHTML}</div>`;
+  box.classList.remove('hidden');
+}
+
+$('mafiaTalkBox').addEventListener('click', async e => {
+  const btn = e.target.closest('.rx-btn');
+  if (!btn || !me || me.role !== '마피아' || !me.alive || gameState?.status !== 'night_mafia') return;
+  const rx = btn.dataset.rx;
+  const authors = (btn.dataset.authors || '').split(',').filter(Boolean);
+  const alreadyOn = btn.classList.contains(rx === 'up' ? 'on-up' : 'on-down');
+  const updates = {};
+  authors.forEach(aNum => {
+    updates[`mafiaChannel/talk/${aNum}/reactions/${me.number}`] = alreadyOn ? null : rx;
+  });
+  await update(ref(db), updates);
+});
+
+function updateMafiaGridVoteTags() {
+  if (!me || me.role !== '마피아') return;
+  const votes = mafiaChannelData?.votes || {};
+  const byTarget = {};
+  Object.entries(votes).forEach(([mafiaNum, v]) => {
+    if (!v || !v.target) return;
+    const t = String(v.target);
+    if (!byTarget[t]) byTarget[t] = [];
+    byTarget[t].push(nameOf(mafiaNum));
+  });
+  $('nightGrid').querySelectorAll('.s-btn[data-num]').forEach(btn => {
+    const num = btn.dataset.num;
+    const existing = btn.querySelector('.tag-vote');
+    const voters = byTarget[num] || [];
+    if (voters.length) {
+      const text = `🔪 ${voters.join(', ')}`;
+      if (existing) existing.textContent = text;
+      else {
+        const sp = document.createElement('span');
+        sp.className = 'tag-vote';
+        sp.textContent = text;
+        btn.appendChild(sp);
+      }
+    } else if (existing) {
+      existing.remove();
+    }
+  });
+}
+
+function updateMafiaActionIfVoted() {
+  if (!me || me.role !== '마피아' || gameState?.status !== 'night_mafia') return;
+  const alreadyVoted = mafiaChannelData?.votes?.[String(me.number)]?.target;
+  if (alreadyVoted) {
+    $('nightGrid').classList.add('locked');
+    $('mafiaReasonWrap').classList.add('hidden');
+    $('mafiaReasonWrap').innerHTML = '';
+    mafiaReasonOpen = false;
+    const cons = isMafiaConsensus();
+    $('nightHint').innerHTML = `<b>${esc(alreadyVoted)}번 ${esc(nameOf(alreadyVoted))}</b>에게 투표했어요`;
+    $('nightAction').innerHTML = `<div class="done-box"><div class="i">${cons ? '✅' : '🗳️'}</div><div><div class="t">${cons ? '의견 일치!' : '투표 완료!'}</div><div class="s">선생님이 투표를 종료할 때까지 위에서 의견을 볼 수 있어요</div></div></div>`;
+  }
+}
+
+function renderMafiaActionBar() {
+  const wrap = $('mafiaReasonWrap');
+  if (mafiaReasonOpen && selectedNight) {
+    wrap.innerHTML = `<div class="reason-panel">
+      <div class="reason-head"><span><b>${esc(selectedNight)}번 ${esc(nameOf(selectedNight))}</b> · 이유 선택</span><button type="button" class="reason-cancel" id="btnReasonCancel">닫기</button></div>
+      <div class="reason-grid">${MAFIA_REASONS.map(r => `<button type="button" class="reason-btn" data-reason="${esc(r)}">${esc(r)}</button>`).join('')}</div>
+    </div>`;
+    wrap.classList.remove('hidden');
+    $('btnReasonCancel').addEventListener('click', () => {
+      mafiaReasonOpen = false;
+      renderMafiaActionBar();
+    });
+    wrap.querySelectorAll('.reason-btn').forEach(rb => {
+      rb.addEventListener('click', async () => {
+        const reason = rb.dataset.reason;
+        mafiaReasonOpen = false;
+        wrap.classList.add('hidden');
+        // 의견 덮어쓰기 (기존 reactions도 함께 초기화됨)
+        await set(ref(db, `mafiaChannel/talk/${me.number}`), {
+          target: selectedNight,
+          reason,
+          time: Date.now()
+        });
+      });
+    });
+  } else {
+    wrap.classList.add('hidden');
+    wrap.innerHTML = '';
+  }
+
+  $('nightAction').innerHTML = `<div class="btn-row">
+    <button type="button" class="btn ghost" id="btnMafiaSuggest"${selectedNight?'':' disabled'}>💬 이 사람 어때?</button>
+    <button type="button" class="btn purple" id="nightBtn"${selectedNight?'':' disabled'}>🔪 바로 투표</button>
+  </div>`;
+  $('btnMafiaSuggest').addEventListener('click', () => {
+    if (!selectedNight) return;
+    mafiaReasonOpen = !mafiaReasonOpen;
+    renderMafiaActionBar();
+  });
+  $('nightBtn').addEventListener('click', async () => {
+    if (!selectedNight) return;
+    $('nightBtn').disabled = true;
+    await set(ref(db, `mafiaChannel/votes/${me.number}`), { target: selectedNight, time: Date.now() });
+    mafiaChannelData = mafiaChannelData || {};
+    mafiaChannelData.votes = mafiaChannelData.votes || {};
+    mafiaChannelData.votes[String(me.number)] = { target: selectedNight, time: Date.now() };
+    updateMafiaGridVoteTags();
+    updateMafiaActionIfVoted();
+    renderMafiaTalkBox();
+  });
+}
 
 // ── 야간 ──
+function nightDone(icon, title, sub) {
+  $('nightGrid').innerHTML = '';
+  $('nightHint').textContent = '';
+  $('nightAction').innerHTML = `<div class="done-box"><div class="i">${icon}</div><div><div class="t">${title}</div><div class="s">${sub}</div></div></div>`;
+}
 function renderNight(mode) {
-  const titleEl = document.getElementById('nightTitle');
-  const descEl  = document.getElementById('nightDesc');
-  const grid    = document.getElementById('nightGrid');
-  const action  = document.getElementById('nightAction');
-  const alive   = getAlive();
+  const grid   = $('nightGrid');
+  const action = $('nightAction');
+  const alive  = getAlive();
 
   if (mode === 'doctor') {
-    if (gameState.doctorTarget && lastStatus === 'night_doctor') return;
-    titleEl.textContent = '🏥 의사의 밤'; titleEl.className = 'night-title doctor';
-    descEl.textContent  = '오늘 밤 지킬 사람을 한 명 선택하세요.';
-    selectedNight = null; grid.innerHTML = '';
-    alive.forEach(s => makeNightBtn(s, 'ns', grid));
-    action.innerHTML = '<button class="btn-vote green" id="nightBtn" disabled>🏥 이 사람을 지킵니다</button>';
-    document.getElementById('nightBtn').addEventListener('click', async () => {
+    hideMafiaUI();
+    if (lastStatus === 'night_doctor') return;
+    $('nightTitle').textContent = '🏥 의사의 밤';
+    $('nightDesc').textContent  = '오늘 밤 지킬 사람을 한 명 고르세요 (나도 고를 수 있어요)';
+    selectedNight = null; grid.innerHTML = ''; grid.className = 's-grid ns';
+    alive.forEach(s => makeNightBtn(s, grid));
+    $('nightHint').textContent = '지킬 친구를 눌러 선택하세요';
+    action.innerHTML = '<button class="btn green" id="nightBtn" disabled>🏥 이 친구를 지킬게요</button>';
+    $('nightBtn').addEventListener('click', async () => {
       if (!selectedNight) return;
-      document.getElementById('nightBtn').disabled = true;
-      // 의사 선택 완료 → 자동으로 마피아 투표 단계로
-      await update(ref(db,'game'), { doctorTarget: selectedNight, status: 'night_mafia' });
-      grid.innerHTML = '';
-      action.innerHTML = '<div class="voted-notice"><div class="v-icon">🏥</div><div class="v-text">보호 완료! 마피아 투표가 시작됩니다.</div></div>';
+      $('nightBtn').disabled = true;
+      await set(ref(db, 'doctorChannel/target'), selectedNight);
+      nightDone('🏥', '보호 완료!', '이제 마피아 차례예요. 조용히 기다려 주세요');
     });
     showScreen('nightScreen');
 
   } else if (mode === 'mafia') {
-    const alreadyVoted = gameState.nightVotes && gameState.nightVotes[String(me.number)];
-    if (alreadyVoted && lastStatus === 'night_mafia') return;
-    titleEl.textContent = '🔪 마피아의 밤'; titleEl.className = 'night-title mafia';
-    descEl.textContent  = '제거할 사람에게 투표하세요. (마피아끼리 투표 불가)';
-    if (alreadyVoted) {
+    if (lastStatus !== 'night_mafia') {
+      selectedNight = null;
+      mafiaReasonOpen = false;
+      $('nightTitle').textContent = '🔪 마피아의 밤';
+      $('nightDesc').textContent  = '작전 회의로 의견을 맞추고 제거할 사람을 고르세요';
       grid.innerHTML = '';
-      action.innerHTML = '<div class="voted-notice"><div class="v-icon">🗳️</div><div class="v-text">투표 완료! 기다리세요.</div></div>';
-      showScreen('nightScreen'); return;
+      grid.className = 's-grid ms';
+      const teamMap = myPrivateRole?.mafiaTeam || {};
+      alive.forEach(s => {
+        const isMate = !!teamMap[String(s.number)];
+        makeNightBtn(s, grid, isMate, isMate ? '팀원' : '', () => {
+          mafiaReasonOpen = false;
+          renderMafiaActionBar();
+        });
+      });
+      $('nightHint').textContent = '노릴 친구를 눌러 선택하세요';
+      renderMafiaActionBar();
     }
-    selectedNight = null; grid.innerHTML = '';
-    alive.forEach(s => {
-      const isMafia = students[String(s.number)] && students[String(s.number)].role === '마피아';
-      makeNightBtn(s, 'ms', grid, isMafia);
-    });
-    action.innerHTML = '<button class="btn-vote purple" id="nightBtn" disabled>🔪 이 사람을 제거합니다</button>';
-    document.getElementById('nightBtn').addEventListener('click', async () => {
-      if (!selectedNight) return;
-      document.getElementById('nightBtn').disabled = true;
-      await update(ref(db, `game/nightVotes/${me.number}`), { target: selectedNight, time: Date.now() });
-      grid.innerHTML = '';
-      action.innerHTML = '<div class="voted-notice"><div class="v-icon">🗳️</div><div class="v-text">투표 완료! 기다리세요.</div></div>';
-    });
+    renderMafiaTalkBox();
+    updateMafiaGridVoteTags();
+    updateMafiaActionIfVoted();
     showScreen('nightScreen');
 
   } else if (mode === 'police') {
+    hideMafiaUI();
     if (lastStatus === 'night_police') return;
-    titleEl.textContent = '🚔 경찰의 밤'; titleEl.className = 'night-title police';
-    descEl.textContent  = '조사할 사람을 한 명 선택하세요.';
-    selectedNight = null; grid.innerHTML = '';
-    alive.forEach(s => makeNightBtn(s, 'ps', grid));
-    action.innerHTML = '<button class="btn-vote orange" id="nightBtn" disabled>🔍 이 사람을 조사합니다</button>';
-    document.getElementById('nightBtn').addEventListener('click', async () => {
+    $('nightTitle').textContent = '🚔 경찰의 밤';
+    $('nightDesc').textContent  = '조사할 사람을 한 명 고르세요';
+    selectedNight = null; grid.innerHTML = ''; grid.className = 's-grid ps';
+    alive.forEach(s => {
+      const isMe = String(s.number) === String(me.number);
+      const prevRes = !isMe ? latestPoliceResultFor(s.number) : '';
+      const tag = isMe ? '나' : prevRes;
+      const tagClass = prevRes ? `c-${prevRes}` : '';
+      makeNightBtn(s, grid, isMe, tag, null, tagClass);
+    });
+    $('nightHint').textContent = '조사할 친구를 눌러 선택하세요';
+    action.innerHTML = '<button class="btn amber" id="nightBtn" disabled>🔍 이 친구를 조사할게요</button>';
+    $('nightBtn').addEventListener('click', async () => {
       if (!selectedNight) return;
-      document.getElementById('nightBtn').disabled = true;
-      const target = students[String(selectedNight)];
-      const result = target && target.role === '마피아' ? '마피아' : '시민';
-      // 경찰 결과 저장 + 야간 결과 처리
-      const doctorT = gameState.doctorTarget || '';
-      const mafiaT  = gameState.mafiaTarget  || '';
-      const saved   = mafiaT && mafiaT === doctorT;
-      // 마피아 대상 탈락 처리는 teacher에서 하므로 여기선 status만 변경
-      await update(ref(db,'game'), { policeTarget: selectedNight, status: 'night_result' });
-      showPoliceResult(target ? target.name : '?', result);
+      const nb = $('nightBtn');
+      nb.disabled = true;
+      nb.textContent = '조사 중...';
+      const day = Math.max(1, Number(gameState?.round || 2) - 1);
+      pendingPoliceReq = { day, target: String(selectedNight) };
+      await set(ref(db, 'policeChannel/requestTarget'), selectedNight);
     });
     showScreen('nightScreen');
   }
 }
 
-function makeNightBtn(s, cls, grid, disabled=false) {
+function makeNightBtn(s, grid, disabled=false, tag='', onSelect=null, tagClass='') {
   const btn = document.createElement('button');
-  btn.className = 's-btn ' + cls + (disabled ? ' no-sel' : '');
-  btn.innerHTML = `<span class="snum">${s.number}번</span><span class="sname">${s.name}</span>`;
+  btn.className = 's-btn';
+  btn.dataset.num = String(s.number);
+  btn.disabled = disabled;
+  btn.innerHTML = `<span class="check">✔</span><span class="snum">${esc(s.number)}번</span><span class="sname">${esc(s.name)}</span>${tag?`<span class="tag ${esc(tagClass)}">${esc(tag)}</span>`:''}`;
   if (!disabled) btn.addEventListener('click', () => {
-    document.querySelectorAll('#nightGrid .s-btn').forEach(b => b.classList.remove('selected'));
+    grid.querySelectorAll('.s-btn').forEach(b => b.classList.remove('selected'));
     btn.classList.add('selected');
     selectedNight = String(s.number);
-    const nb = document.getElementById('nightBtn');
+    $('nightHint').innerHTML = `<b>${esc(s.number)}번 ${esc(s.name)}</b> 선택됨`;
+    const nb = $('nightBtn');
     if (nb) nb.disabled = false;
+    if (onSelect) onSelect(selectedNight);
   });
   grid.appendChild(btn);
 }
 
-// ── 경찰 결과 (5초) ──
+// ── 경찰 결과 수신 & 수사 수첩 저장 (F-08) ──
+function onPoliceResults() {
+  if (!me || me.role !== '경찰') return;
+  const entries = Object.values(policeResultsData || {});
+  entries.forEach(item => { upsertPoliceNote(item); });
+
+  if (pendingPoliceReq) {
+    const matched = policeResultsData?.[String(pendingPoliceReq.day)];
+    if (matched && String(matched.target) === pendingPoliceReq.target) {
+      pendingPoliceReq = null;
+      showPoliceResult(matched.name || nameOf(matched.target), matched.result);
+    }
+  }
+}
+
 function showPoliceResult(name, result) {
   if (policeTimer) clearInterval(policeTimer);
   const isM = result === '마피아';
-  document.getElementById('poIcon').textContent = isM ? '🚨' : '✅';
-  document.getElementById('poMsg').innerHTML    = `<strong>${name}</strong> 학생은<br><span style="color:${isM?'#e74c3c':'#2ecc71'};font-size:28px">${result}</span> 입니다!`;
-  document.getElementById('policeOverlay').style.display = 'flex';
+  $('poIcon').textContent = isM ? '🚨' : '✅';
+  $('poMsg').innerHTML    = `<strong>${esc(name)}</strong> 학생은<br><span style="color:${isM?'var(--red)':'var(--green)'};font-size:30px;font-weight:900">${esc(result)}</span> 입니다!`;
+  $('policeOverlay').style.display = 'flex';
   let count = 5;
-  document.getElementById('poTimer').textContent = '5초 후 사라집니다';
+  $('poTimer').textContent = '5초 후 사라집니다';
   policeTimer = setInterval(() => {
     count--;
-    document.getElementById('poTimer').textContent = count > 0 ? `${count}초 후 사라집니다` : '사라집니다';
+    $('poTimer').textContent = count > 0 ? `${count}초 후 사라집니다` : '사라집니다';
     if (count <= 0) {
       clearInterval(policeTimer); policeTimer = null;
-      document.getElementById('policeOverlay').style.display = 'none';
-      showScreen('blackScreen');
+      $('policeOverlay').style.display = 'none';
+      if (me && me.alive && gameState?.status !== 'win') {
+        if (gameState?.status === 'night_result') { if (!nightShown) showNightResult(); }
+        else setWait('🌙', '밤이 되었어요', '고개를 숙이고 조용히 기다려 주세요');
+      }
     }
   }, 1000);
 }
 
 // ── 야간 결과 ──
-function showNightResult() {
-  nightShown = true;
-  const g    = gameState;
+function nightLines(g) {
+  const sum = g?.nightSummary;
   const lines = [];
-  if (g.doctorTarget) {
-    const ds = students[g.doctorTarget];
-    lines.push(`🏥 <span style="color:#2ecc71">의사</span>가<br><strong>${ds?ds.name:'?'}</strong> 학생을 보호했습니다.`);
+  if (sum) {
+    if (sum.doctorTargetName) lines.push(`🏥 <span style="color:var(--green)">의사</span>가 <strong>${esc(sum.doctorTargetName)}</strong> 학생을 보호했어요`);
+    if (sum.mafiaTargetName)  lines.push(`🔪 <span style="color:var(--red)">마피아</span>가 <strong>${esc(sum.mafiaTargetName)}</strong> 학생을 노렸어요`);
+    if (!sum.mafiaTargetName) lines.push('🌙 조용한 밤이었어요. 아무 일도 일어나지 않았어요');
+    else if (sum.saved)       lines.push('💊 의사가 살려내서 <strong style="color:var(--green)">아무도 탈락하지 않았어요!</strong>');
+    else                      lines.push(`💀 <strong style="color:var(--red)">${esc(sum.mafiaTargetName)}</strong> 학생이 탈락했어요`);
+    return { lines, quiet: !sum.mafiaTargetName || !!sum.saved };
   }
-  if (g.mafiaTarget) {
-    const ms = students[g.mafiaTarget];
-    lines.push(`🔪 <span style="color:#e74c3c">마피아</span>가<br><strong>${ms?ms.name:'?'}</strong> 학생을 노렸습니다.`);
-  }
-  const saved = g.mafiaTarget && g.mafiaTarget === g.doctorTarget;
-  if      (!g.mafiaTarget) lines.push('🌙 조용한 밤이었습니다.<br>아무 일도 일어나지 않았어요.');
-  else if (saved)           lines.push('💊 의사가 살려내어<br><strong style="color:#2ecc71">아무도 탈락하지 않았습니다!</strong>');
-  else {
-    const es = students[g.mafiaTarget];
-    lines.push(`💀 결국 <strong style="color:#e74c3c">${es?es.name:'?'}</strong> 학생이<br>탈락했습니다.`);
-  }
-  showScreen('blackScreen');
-  document.getElementById('nrIcon').textContent = (!g.mafiaTarget || saved) ? '🌙' : '💀';
-  document.getElementById('nrMsg').innerHTML    = lines.join('<br><br>');
-  document.getElementById('nightOverlay').style.display = 'flex';
+  return { lines: ['🌙 지난밤 결과를 정리하고 있어요'], quiet: true };
 }
-document.getElementById('nrCloseBtn').addEventListener('click', () => {
-  document.getElementById('nightOverlay').style.display = 'none';
-  showScreen('blackScreen');
+function showNightResult() {
+  if ($('policeOverlay').style.display === 'flex') return;
+  nightShown = true;
+  const { lines, quiet } = nightLines(gameState);
+  setWait('🌅', '아침이 밝아 오고 있어요', '선생님의 안내를 기다리세요');
+  $('nrIcon').textContent = quiet ? '🌙' : '💀';
+  $('nrMsg').innerHTML    = lines.join('<br><br>');
+  $('nightOverlay').style.display = 'flex';
+}
+$('nrCloseBtn').addEventListener('click', () => {
+  $('nightOverlay').style.display = 'none';
 });
 
-// ── 투표 결과 ──
-function getResultData() {
-  const votes  = gameState.lastVotes || {};
-  const tally  = {};
-  Object.values(students).forEach(s => { tally[String(s.number)] = 0; });
-  Object.values(votes).forEach(v => { if (tally[String(v.target)] !== undefined) tally[String(v.target)]++; });
-  const results = Object.values(students)
-    .filter(s => tally[String(s.number)] > 0)
-    .map(s => ({ number:s.number, name:s.name, role:s.role, votes:tally[String(s.number)] }))
-    .sort((a,b) => b.votes-a.votes);
+// ── 투표 결과 (game.liveTally / game.lastTally) ──
+function tallyFromCounts(countsObj) {
+  const counts = countsObj || {};
+  const results = Object.entries(counts)
+    .filter(([, v]) => Number(v) > 0)
+    .map(([num, v]) => {
+      const s = students[String(num)];
+      return {
+        number: String(num),
+        name: s ? s.name : '?',
+        role: s ? (s.revealedRole || '') : '',
+        votes: Number(v)
+      };
+    })
+    .sort((a, b) => b.votes - a.votes || Number(a.number) - Number(b.number));
   const maxV = results.length > 0 ? results[0].votes : 0;
   const tops = results.filter(r => r.votes === maxV);
   return { results, maxV, tops, isTie: tops.length > 1 };
 }
+const getResultData = () => tallyFromCounts(gameState?.lastTally?.counts);
 
-function renderResult() {
-  const { results, maxV, tops, isTie } = getResultData();
-  document.getElementById('resultRound').textContent = `${(gameState.round||1)-1}라운드 투표 결과`;
-
-  if (chartInst) { chartInst.destroy(); chartInst = null; }
-  if (results.length) {
-    const ctx = document.getElementById('resultChart').getContext('2d');
-    chartInst = new Chart(ctx, {
-      type:'bar',
-      data:{ labels:results.map(r=>`${r.number}번 ${r.name}`),
-        datasets:[{ label:'득표수', data:results.map(r=>r.votes),
-          backgroundColor:results.map(r=>r.votes===maxV&&maxV>0?'rgba(231,76,60,.8)':'rgba(52,73,94,.7)'),
-          borderColor:results.map(r=>r.votes===maxV&&maxV>0?'#e74c3c':'#34495e'),
-          borderWidth:2, borderRadius:6 }] },
-      options:{ responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
-        scales:{ y:{ticks:{color:'#888',stepSize:1},grid:{color:'#222'},min:0},x:{ticks:{color:'#ccc',font:{size:10}},grid:{display:false}} } }
-    });
-  }
-
-  document.getElementById('resultList').innerHTML = results.map((r,i) => {
-    const isFirst = i===0&&r.votes>0;
-    const bp      = maxV>0?Math.round(r.votes/maxV*100):0;
-    const tieElim = gameState.tieElimNum || '';
-    const showRole= (!isTie && isFirst) || (tieElim && String(r.number)===String(tieElim));
-    const RC = {'마피아':'#e74c3c','시민':'#3498db','의사':'#2ecc71','경찰':'#f39c12'};
-    const badge = showRole&&r.role ? `<span style="font-size:10px;padding:2px 7px;border-radius:10px;background:rgba(255,255,255,.08);color:${RC[r.role]||'#888'};margin-left:4px;font-weight:700">${r.role}</span>` : '';
-    return `<div class="r-item"><div class="r-rank ${isFirst?'first':'other'}">${i+1}</div><div class="r-name">${r.number}번 ${r.name}${badge}</div><div class="r-bwrap"><div class="r-bar"><div class="r-bfill" style="width:${bp}%"></div></div></div><div class="r-votes ${isFirst?'first':''}">${r.votes}표</div></div>`;
+function resultListHTML({ results, maxV, isTie }, showRoles) {
+  if (!results.length) return '<div class="empty">아직 받은 표가 없어요</div>';
+  const tieElim = String(gameState.tieElimNum || '');
+  return results.map((r,i) => {
+    const top  = r.votes === maxV && maxV > 0;
+    const bp   = maxV > 0 ? Math.round(r.votes/maxV*100) : 0;
+    const out  = showRoles && ((!isTie && top) || (tieElim && String(r.number) === tieElim));
+    const role = out ? (students[r.number]?.revealedRole || r.role) : '';
+    return `<div class="r-item${top?' top':''}"><div class="r-rank">${i+1}</div><div class="r-name">${esc(r.number)}번 ${esc(r.name)} ${role?roleChip(role):''}</div><div class="r-bar"><i style="width:${bp}%"></i></div><div class="r-votes">${r.votes}표</div></div>`;
   }).join('');
-
-  updateBanner();
+}
+function abstainBadgeHTML(count) {
+  const n = Number(count || 0);
+  return n > 0 ? `<div class="abstain-chip">🙋 기권 ${n}명</div>` : '';
+}
+function bannerHTML() {
+  const { maxV, tops, isTie } = getResultData();
+  const tieElimNum = String(gameState.tieElimNum || '');
+  if (tieElimNum) {
+    const s = students[tieElimNum];
+    return `<div class="banner elim">🎲 동점 → 랜덤 탈락: ${esc(tieElimNum)}번 ${esc(gameState.tieElimName||'')} ${roleChip(s?.revealedRole,1)}</div>`;
+  }
+  if (isTie)                     return `<div class="banner tie">⚖️ 동점이에요! 선생님이 재투표 또는 랜덤 탈락을 결정하고 있어요</div>`;
+  if (tops.length===1 && maxV>0) return `<div class="banner elim">🔻 탈락: ${esc(tops[0].number)}번 ${esc(tops[0].name)} ${roleChip(students[tops[0].number]?.revealedRole,1)}</div>`;
+  return `<div class="banner none">아무도 탈락하지 않았어요</div>`;
+}
+function renderResult() {
+  const isRevote = String(gameState?.lastTally?.histKey || '').endsWith('-revote');
+  const day = Math.max(1,(gameState.round||2)-1);
+  $('resultRound').textContent = `${day}일차 ${isRevote ? '동점자 재투표' : '낮 투표'}`;
+  $('resultList').innerHTML   = resultListHTML(getResultData(), true) + abstainBadgeHTML(gameState?.lastTally?.abstainCount);
+  $('resultBanner').innerHTML = bannerHTML();
   showScreen('resultScreen');
 }
 
-function updateBanner() {
-  const { maxV, tops, isTie } = getResultData();
-  const tieElimNum  = gameState.tieElimNum  || '';
-  const tieElimName = gameState.tieElimName || '';
-  const banner = document.getElementById('resultBanner');
-  if (!banner) return;
-
-  if (tieElimNum) {
-    const s  = students[tieElimNum];
-    const RC = {'마피아':'#e74c3c','시민':'#3498db','의사':'#2ecc71','경찰':'#f39c12'};
-    const role  = s ? s.role : '';
-    const badge = role ? `<span style="font-size:13px;padding:2px 10px;border-radius:10px;background:rgba(255,255,255,.08);color:${RC[role]||'#888'};margin-left:6px">${role}</span>` : '';
-    banner.innerHTML = `<div class="elim-banner eliminated">🎲 랜덤 탈락: ${tieElimNum}번 ${tieElimName}${badge}</div>`;
-  } else if (isTie) {
-    banner.innerHTML = `<div class="elim-banner tie">⚖️ 동점입니다! 잠시 후 탈락자가 발표됩니다...</div>`;
-  } else if (tops.length===1 && maxV>0) {
-    const t  = tops[0];
-    const RC = {'마피아':'#e74c3c','시민':'#3498db','의사':'#2ecc71','경찰':'#f39c12'};
-    const badge = t.role ? `<span style="font-size:13px;padding:2px 10px;border-radius:10px;background:rgba(255,255,255,.08);color:${RC[t.role]||'#888'};margin-left:6px">${t.role}</span>` : '';
-    banner.innerHTML = `<div class="elim-banner eliminated">🔻 탈락: ${t.number}번 ${t.name}${badge}</div>`;
-  } else {
-    banner.innerHTML = '';
+// ── F-12 DB 기반 게임 기록 유틸 & 초기화 시 기기 전용 메모·경찰수첩 비우기 ──
+function getSortedHistory(historyObj, order = 'desc') {
+  const list = Object.values(historyObj || {}).filter(e => e && e.title);
+  list.sort((a, b) => order === 'asc'
+    ? (Number(a.seq || 0) - Number(b.seq || 0))
+    : (Number(b.seq || 0) - Number(a.seq || 0)));
+  return list;
+}
+function clearLocalOnReset(status) {
+  const g = gameState;
+  const round = Number(g.round || 1);
+  const hasHistory   = !!(g.history && Object.keys(g.history).length > 0);
+  const hasLastTally = !!(g.lastTally && g.lastTally.counts && Object.keys(g.lastTally.counts).length > 0);
+  if ((status === 'waiting' || status === 'role_assigned') && round === 1 && !hasHistory && !hasLastTally) {
+    if (policeNotes.length) clearPoliceNotes();
+    if (Object.keys(memoMap).length) clearMemoMap();
   }
 }
 
-// ── 승리 ──
+// ── 관전 화면 (탈락자) ──
+function rosterHTML(revealAll) {
+  return Object.values(students).sort((a,b) => Number(a.number)-Number(b.number)).map(s => {
+    const alive = isAlive(s);
+    const role  = s.revealedRole || '';
+    const show  = (revealAll || !alive) && !!role;
+    const mine  = String(s.number) === String(me.number);
+    return `<div class="r-chip${alive?'':' dead'}${mine?' me':''}"><div class="n">${esc(s.number)}번</div><div class="nm">${esc(s.name)}</div>${show ? `<div class="rl c-${esc(role)}">${esc(role)}</div>` : ''}</div>`;
+  }).join('');
+}
+function renderSpectator(status) {
+  const g = gameState;
+  const p = PHASE[status] || PHASE.waiting;
+  const d = dayLabel(status);
+  const isRevote = status === 'voting' && getCandidates().length > 0;
+  let body = '';
+
+  if (status === 'voting') {
+    const alive = getAlive();
+    const voted = Number(g.liveTally?.votedCount || 0);
+    const pct   = alive.length ? Math.round(voted / alive.length * 100) : 0;
+    body = `<div class="sec-title"><span>투표 진행</span><span class="cnt">${voted} / ${alive.length}명 투표</span></div>
+      <div class="progress"><i style="width:${pct}%"></i></div>
+      <div class="sec-title" style="margin-top:18px"><span>실시간 득표</span></div>
+      ${resultListHTML(tallyFromCounts(g.liveTally?.counts), false)}${abstainBadgeHTML(g.liveTally?.abstainCount)}`;
+  } else if (status === 'result') {
+    body = resultListHTML(getResultData(), true) + abstainBadgeHTML(g.lastTally?.abstainCount) + bannerHTML();
+  } else if (status.startsWith('night_') && status !== 'night_result') {
+    const steps = [['night_doctor','🏥','의사'],['night_mafia','🔪','마피아'],['night_police','🚔','경찰'],['night_result','🌅','결과']];
+    const cur = steps.findIndex(s => s[0] === status);
+    body = `<div class="steps">${steps.map(([,ic,lb],i) => `<div class="step ${i<cur?'done':i===cur?'now':''}"><span class="si">${ic}</span>${lb}</div>`).join('')}</div>`;
+  } else if (status === 'night_result') {
+    body = `<div class="night-lines">${nightLines(g).lines.map(l => `<div>${l}</div>`).join('')}</div>`;
+  } else if (status === 'role_assigned') {
+    const alive = getAlive();
+    const checked = alive.filter(s => s.roleChecked === true).length;
+    const pct = alive.length ? Math.round(checked / alive.length * 100) : 0;
+    body = `<div class="sec-title"><span>역할 확인</span><span class="cnt">${checked} / ${alive.length}명</span></div><div class="progress"><i style="width:${pct}%"></i></div>`;
+  }
+
+  const label = isRevote ? '🔁 동점자 재투표' : p.label;
+  const icon  = isRevote ? '🔁' : p.icon;
+  $('specPhase').innerHTML = `<div class="phase"><div class="pi">${icon}</div><div><div class="pl">${d?esc(d)+' · ':''}${esc(label)}</div><div class="pd">${esc(p.desc)}</div></div></div>${body?`<div class="phase-body">${body}</div>`:''}`;
+
+  const all = Object.values(students);
+  const aliveN = all.filter(isAlive).length;
+  $('specCount').textContent = `생존 ${aliveN}명 · 탈락 ${all.length - aliveN}명`;
+  $('specRoster').innerHTML = rosterHTML(false);
+
+  const hist = getSortedHistory(g.history, 'desc');
+  $('specLog').innerHTML = hist.length
+    ? hist.map(e => `<li class="${esc(e.type||'day')}"><div class="tt">${esc(e.title)}</div><div class="tx">${e.summary || ''}</div></li>`).join('')
+    : '<li style="padding-left:0" class="empty-li"><div class="empty">아직 기록이 없어요</div></li>';
+
+  showScreen('specScreen');
+}
+
+// ── 승리 (F-12 회고 & 투표 상세 공개) ──
 function showWin() {
   const w = gameState.winner || 'citizen';
-  document.getElementById('winIcon').textContent  = w==='mafia' ? '🔪' : '🎉';
-  document.getElementById('winTitle').className   = 'win-title ' + (w==='mafia'?'mafia':'citizen');
-  document.getElementById('winTitle').textContent = w==='mafia' ? '마피아 승리!' : '시민 승리!';
-  document.getElementById('winMsg').textContent   = w==='mafia' ? '마피아가 시민을 모두 제압했습니다!' : '시민들이 마피아를 모두 찾아냈습니다!';
+  $('winIcon').textContent  = w==='mafia' ? '🔪' : '🎉';
+  $('winTitle').className   = 'win-title ' + (w==='mafia'?'mafia':'citizen');
+  $('winTitle').textContent = w==='mafia' ? '마피아 승리!' : '시민 승리!';
+  $('winMsg').textContent   = w==='mafia' ? '마피아가 시민을 모두 제압했어요!' : '시민들이 마피아를 모두 찾아냈어요!';
+  $('winRoster').innerHTML  = rosterHTML(true);
+
+  const hist = getSortedHistory(gameState.history, 'asc');
+  const histEl = $('winHistory');
+  const histCard = $('winHistoryCard');
+  if (hist.length) {
+    histEl.innerHTML = hist.map(e => {
+      let recap = '';
+      if (gameState.status === 'win' && Array.isArray(e.votes) && e.votes.length > 0) {
+        const rows = e.votes.map(v => {
+          const dest = v.target === 'abstain' ? '기권' : `${esc(v.target)}번 ${esc(v.targetName || nameOf(v.target))}`;
+          return `<div class="vote-recap-row"><span>${esc(v.voterNum)}번 ${esc(v.voterName || nameOf(v.voterNum))}</span><span>→ <b>${dest}</b></span></div>`;
+        }).join('');
+        recap = `<details class="vote-recap"><summary>🗳️ 누가 누구에게 투표했는지 보기 (${e.votes.length}명) ▾</summary><div class="vote-recap-list">${rows}</div></details>`;
+      }
+      return `<li class="${esc(e.type||'day')}"><div class="tt">${esc(e.title)}</div><div class="tx">${e.summary || ''}</div>${recap}</li>`;
+    }).join('');
+    histCard.classList.remove('hidden');
+  } else {
+    histEl.innerHTML = '<li style="padding-left:0"><div class="empty">저장된 기록이 없어요</div></li>';
+    histCard.classList.remove('hidden');
+  }
+
   showScreen('winScreen');
 }
+
+// ── 페이지 로드 시 자동 로그인 시도 (F-06) ──
+try {
+  const saved = JSON.parse(localStorage.getItem(LOGIN_KEY) || 'null');
+  if (saved && saved.number && saved.password) {
+    $('inNum').value = saved.number;
+    $('inPw').value  = saved.password;
+    doLogin(saved.number, saved.password, true);
+  }
+} catch {}
 </script>
 </body>
 </html>
